@@ -48,3 +48,56 @@
 }
 
 .craving-chip.is-active svg { color: #1b1b1b; }
+
+/* ---------- Buscas recentes e mais procurados ---------- */
+.search-starters { gap: 2px; }
+
+.search-starters-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px 4px;
+  color: var(--muted);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.search-starters-head button {
+  min-height: 32px;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  color: var(--coral);
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.search-recent { grid-template-columns: auto minmax(0, 1fr); min-height: 44px; }
+.search-recent svg { color: var(--muted); }
+
+.search-popular {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 4px 8px 8px;
+}
+
+.search-popular button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.search-popular svg { color: var(--coral); }

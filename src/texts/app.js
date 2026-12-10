@@ -22,6 +22,10 @@ export const header = {
   loadingBars: "Carregando bares",
   // Chips de vontade abaixo da busca (utils/cravings.js).
   cravingsAria: "Atalhos do que você está com vontade",
+  // Ao tocar na busca vazia: buscas recentes e as mais procuradas.
+  recentTitle: "Buscas recentes",
+  clearRecent: "Limpar",
+  popularTitle: "Mais procurados",
   barsFound: (count) => `${count} ${count === 1 ? "bar encontrado" : "bares encontrados"}`
 };
 

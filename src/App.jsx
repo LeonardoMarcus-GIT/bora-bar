@@ -26,6 +26,10 @@ import { findMenuMatches, parseSearchQuery, textMatchesQuery } from "./utils/sea
 import { home as t, nearby as nearbyText } from "./texts/app.js";
 import { transitionRoute } from "./utils/viewTransition.js";
 import { CRAVINGS, getCraving } from "./utils/cravings.js";
+import { clearRecentSearches, readRecentSearches, saveRecentSearch } from "./utils/recentSearches.js";
+
+// Sugestões de "Mais procurados" (só aparecem as que algum bar tem no cardápio).
+const POPULAR_SEARCHES = ["Chopp", "Caipirinha", "Porção", "Pastel", "Gin", "Hambúrguer", "Feijoada", "Drinks"];
 
 const FAVORITES_KEY = "bora-bar-favorites";
 const MAX_DISCOVERY_DISTANCE_KM = 20;
@@ -169,6 +173,7 @@ export default function App() {
   const [favoriteIds, setFavoriteIds] = useState(readFavoriteIds);
   const [showFavoritesOnly, setShowFavoritesOnly] = useState(false);
   const [activeCravingId, setActiveCravingId] = useState("");
+  const [recentSearches, setRecentSearches] = useState(readRecentSearches);
   const [profileLocation, setProfileLocation] = useState(null);
   // Relógio do app: recalcula "aberto agora" a cada minuto sem recarregar a página.
   const [now, setNow] = useState(() => new Date());
@@ -517,6 +522,15 @@ export default function App() {
     [discoverableBars]
   );
 
+  const popularSearches = useMemo(
+    () =>
+      POPULAR_SEARCHES.filter((term) => {
+        const terms = parseSearchQuery(term);
+        return discoverableBars.some((bar) => findMenuMatches(bar, terms).length > 0);
+      }).slice(0, 6),
+    [discoverableBars]
+  );
+
   // Quantos bares aparecem por causa de um item do cardápio (para a sugestão da busca).
   const menuMatchCount = visibleBars.filter((bar) => bar.menuMatches?.length).length;
 
@@ -540,6 +554,14 @@ export default function App() {
   function toggleCraving(cravingId) {
     setActiveCravingId((currentId) => (currentId === cravingId ? "" : cravingId));
     setShowFavoritesOnly(false);
+  }
+
+  function commitSearch(term) {
+    setRecentSearches((current) => saveRecentSearch(term, current));
+  }
+
+  function clearRecent() {
+    setRecentSearches(clearRecentSearches());
   }
 
   function toggleFilter(filterId) {
@@ -888,6 +910,10 @@ export default function App() {
           cravingItems={cravingItems}
           activeCravingId={activeCravingId}
           onToggleCraving={toggleCraving}
+          recentSearches={recentSearches}
+          popularSearches={popularSearches}
+          onCommitSearch={commitSearch}
+          onClearRecent={clearRecent}
         />
         {showStories && <BarStories bars={visibleBars} onSelectBar={selectBar} />}
         <FilterBar activeFilters={activeFilters} onToggleFilter={toggleFilter} />

@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { BadgePercent, ChevronRight, LocateFixed, MapPin, MapPinned, Navigation, Search, Store, UtensilsCrossed } from "lucide-react";
+import { BadgePercent, ChevronRight, Clock3, LocateFixed, MapPin, MapPinned, Navigation, Search, Store, TrendingUp, UtensilsCrossed } from "lucide-react";
 import CravingChips from "./CravingChips.jsx";
 import logoSrc from "../assets/bora-bar-icon.png";
 import { normalizeText } from "../utils/format.js";
@@ -26,6 +26,10 @@ export default function AppHeader({
   cravingItems = [],
   activeCravingId = "",
   onToggleCraving,
+  recentSearches = [],
+  popularSearches = [],
+  onCommitSearch,
+  onClearRecent,
 }) {
   const [isSuggestionsOpen, setIsSuggestionsOpen] = useState(false);
   const isLoadingLocation = locationStatus === "loading";
@@ -67,10 +71,25 @@ export default function AppHeader({
   }, [menuMatchCount, searchTerm, searchSuggestions]);
   const shouldShowSuggestions =
     isSuggestionsOpen && normalizedSearch.length >= 2 && visibleSuggestions.length > 0;
+  // Busca vazia e tocada: buscas recentes e as mais procuradas.
+  const shouldShowStarters =
+    isSuggestionsOpen &&
+    normalizedSearch.length === 0 &&
+    (recentSearches.length > 0 || popularSearches.length > 0);
+  const isPanelOpen = shouldShowSuggestions || shouldShowStarters;
 
   function handleSuggestionSelect(suggestion) {
     onSearchSelect?.(suggestion);
+    onCommitSearch?.(suggestion.type === "bar" ? "" : suggestion.value);
     setIsSuggestionsOpen(false);
+  }
+
+  // Recente ou popular: preenche a busca, guarda e fecha o teclado para mostrar a lista.
+  function handleStarterSelect(term) {
+    onSearchChange(term);
+    onCommitSearch?.(term);
+    setIsSuggestionsOpen(false);
+    document.activeElement?.blur?.();
   }
 
   return (
@@ -102,7 +121,17 @@ export default function AppHeader({
         <h2>{title ?? t.title}</h2>
       </div>
 
-      <div className={`search-box ${shouldShowSuggestions ? "has-suggestions" : ""}`}>
+      <form
+        className={`search-box ${isPanelOpen ? "has-suggestions" : ""}`}
+        role="search"
+        onSubmit={(event) => {
+          // "Ir" do teclado do celular: guarda a busca e fecha o teclado.
+          event.preventDefault();
+          onCommitSearch?.(searchTerm);
+          setIsSuggestionsOpen(false);
+          event.currentTarget.querySelector("input")?.blur();
+        }}
+      >
         <Search size={20} aria-hidden="true" />
         <input
           type="search"
@@ -118,6 +147,7 @@ export default function AppHeader({
           aria-expanded={shouldShowSuggestions}
           aria-controls="search-suggestions"
           autoComplete="off"
+          enterKeyHint="search"
         />
         <button
           className={`search-location-action ${hasLocation ? "is-active" : ""}`}
@@ -189,7 +219,58 @@ export default function AppHeader({
             ))}
           </div>
         )}
-      </div>
+
+        {shouldShowStarters && (
+          <div className="search-suggestions search-starters" id="search-suggestions">
+            {recentSearches.length > 0 && (
+              <>
+                <div className="search-starters-head">
+                  <span>{t.recentTitle}</span>
+                  <button
+                    type="button"
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={onClearRecent}
+                  >
+                    {t.clearRecent}
+                  </button>
+                </div>
+                {recentSearches.map((term) => (
+                  <button
+                    className="search-suggestion search-recent"
+                    type="button"
+                    key={`recent-${term}`}
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => handleStarterSelect(term)}
+                  >
+                    <Clock3 size={16} aria-hidden="true" />
+                    <span><strong>{term}</strong></span>
+                  </button>
+                ))}
+              </>
+            )}
+            {popularSearches.length > 0 && (
+              <>
+                <div className="search-starters-head">
+                  <span>{t.popularTitle}</span>
+                </div>
+                <div className="search-popular">
+                  {popularSearches.map((term) => (
+                    <button
+                      type="button"
+                      key={`popular-${term}`}
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => handleStarterSelect(term)}
+                    >
+                      <TrendingUp size={14} aria-hidden="true" />
+                      {term}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+        )}
+      </form>
 
       <CravingChips items={cravingItems} activeId={activeCravingId} onToggle={onToggleCraving} />
 
