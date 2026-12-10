@@ -21,7 +21,8 @@ import { fetchBars } from "./services/barsService.js";
 import { calculateDistanceKm } from "./utils/geo.js";
 import { getOpenStatus } from "./utils/openingHours.js";
 import { barMatchesVibe, getVibe } from "./utils/vibes.js";
-import { getStartingPrice, normalizeText } from "./utils/format.js";
+import { formatCurrency, getStartingPrice, normalizeText } from "./utils/format.js";
+import { findMenuMatches, parseSearchQuery, textMatchesQuery } from "./utils/search.js";
 import { home as t, nearby as nearbyText } from "./texts/app.js";
 import { transitionRoute } from "./utils/viewTransition.js";
 
@@ -305,7 +306,7 @@ export default function App() {
   const searchSuggestions = useMemo(() => {
     const suggestions = new Map();
 
-    function addSuggestion({ type, value, label, city, bar }) {
+    function addSuggestion({ type, value, label, city, bar, price }) {
       const normalizedValue = normalizeText(value);
 
       if (!normalizedValue) {
@@ -322,10 +323,15 @@ export default function App() {
         city,
         bar,
         count: 0,
-        distanceKm: null
+        distanceKm: null,
+        minPrice: null
       };
 
       nextSuggestion.count += 1;
+
+      if (price > 0 && (!(nextSuggestion.minPrice > 0) || price < nextSuggestion.minPrice)) {
+        nextSuggestion.minPrice = price;
+      }
 
       if (
         Number.isFinite(distanceKm) &&
@@ -365,6 +371,22 @@ export default function App() {
         city: bar.city,
         bar
       });
+
+      // Comidas e bebidas do cardápio: o mesmo item em vários bares vira uma sugestão só.
+      const barItemNames = new Set();
+      Object.values(bar.menu ?? {}).flat().forEach((item) => {
+        const itemKey = normalizeText(item?.name ?? "");
+        if (!itemKey || barItemNames.has(itemKey)) return;
+        barItemNames.add(itemKey);
+        addSuggestion({
+          type: "item",
+          value: item.name,
+          label: item.name,
+          city: bar.city,
+          bar,
+          price: item.price
+        });
+      });
     });
 
     return [...suggestions.values()]
@@ -378,6 +400,11 @@ export default function App() {
           detail:
             suggestion.type === "bar"
               ? `${suggestion.city} - ${suggestion.bar.neighborhood}`
+              : suggestion.type === "item"
+              ? t.itemDetail(
+                  suggestion.count,
+                  suggestion.minPrice > 0 ? formatCurrency(suggestion.minPrice) : ""
+                )
               : suggestion.type === "city"
               ? `${typeLabel} • ${countLabel}`
               : `${t.suggestionInCity(typeLabel, suggestion.city)} • ${countLabel}`
@@ -394,7 +421,7 @@ export default function App() {
         }
 
         if (a.type !== b.type) {
-          const typeOrder = { bar: 0, neighborhood: 1, city: 2 };
+          const typeOrder = { bar: 0, item: 1, neighborhood: 2, city: 3 };
           return typeOrder[a.type] - typeOrder[b.type];
         }
 
@@ -403,14 +430,24 @@ export default function App() {
   }, [barsWithDistance, hasDistanceLocation]);
 
   const visibleBars = useMemo(() => {
-    const normalizedSearch = normalizeText(searchTerm.trim());
+    const searchTerms = parseSearchQuery(searchTerm);
 
-    let nextBars = barsWithDistance.filter((bar) => {
-      const searchableText = normalizeText(
-        `${bar.name} ${bar.neighborhood} ${bar.city}`
+    // Quem não bate pelo nome/bairro/cidade ainda entra se tiver o item no cardápio
+    // (o cartão mostra o item e o preço).
+    let nextBars = barsWithDistance.map((bar) => {
+      if (!searchTerms.length) return bar;
+      const matchesPlace = textMatchesQuery(
+        `${bar.name} ${bar.neighborhood} ${bar.city}`,
+        searchTerms
       );
+      return {
+        ...bar,
+        matchesPlace,
+        menuMatches: matchesPlace ? [] : findMenuMatches(bar, searchTerms)
+      };
+    }).filter((bar) => {
       const matchesSearch =
-        !normalizedSearch || searchableText.includes(normalizedSearch);
+        !searchTerms.length || bar.matchesPlace || bar.menuMatches.length > 0;
       const matchesOpen = !activeFilters.includes("open") || bar.isOpen;
       const matchesPromo =
         !activeFilters.includes("promo") || Boolean(bar.promotion);
@@ -435,6 +472,12 @@ export default function App() {
 
     if (!activeFilters.includes("cheap") && hasDistanceLocation) {
       nextBars = [...nextBars].sort((a, b) => a.distanceKm - b.distanceKm);
+    } else if (!activeFilters.includes("cheap") && searchTerms.length) {
+      // Sem localização: primeiro quem bate pelo nome, depois quem tem o item mais barato.
+      nextBars = [...nextBars].sort((a, b) => {
+        if (a.matchesPlace !== b.matchesPlace) return a.matchesPlace ? -1 : 1;
+        return (a.menuMatches[0]?.price || Infinity) - (b.menuMatches[0]?.price || Infinity);
+      });
     }
 
     return nextBars;
@@ -447,6 +490,9 @@ export default function App() {
     showFavoritesOnly,
     activeVibeId
   ]);
+
+  // Quantos bares aparecem por causa de um item do cardápio (para a sugestão da busca).
+  const menuMatchCount = visibleBars.filter((bar) => bar.menuMatches?.length).length;
 
   // Stories e "Perto de você" só aparecem na lista geral, sem busca nem favoritos.
   const isBrowsingAll = !searchTerm.trim() && !showFavoritesOnly;
@@ -793,6 +839,7 @@ export default function App() {
           resultCount={visibleBars.length}
           searchTerm={searchTerm}
           searchSuggestions={searchSuggestions}
+          menuMatchCount={menuMatchCount}
           summaryLabel={
             barsLoadError
               ? t.summaryError

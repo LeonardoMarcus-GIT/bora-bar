@@ -13,7 +13,7 @@ banco são todos de teste. O produto ainda não foi colocado à prova no mercado
 **Para quem procura um bar**
 
 - Lista de bares por distância (GPS ou endereço do perfil), num raio de 20 km
-- Busca por nome, bairro ou cidade, e filtros: aberto agora, promoção, mais barato
+- Busca por nome, bairro, cidade ou comida/bebida do cardápio ("caipirinha", "porção de peixe"), com os bares mais perto primeiro, e filtros: aberto agora, promoção, mais barato
 - Página de cada bar com foto, cardápio, promoções, próximos eventos e avaliações
 - Botões de WhatsApp, ligar, Google Maps e Waze
 - Favoritos, cadastro e recuperação de senha

@@ -1,14 +1,17 @@
-import { BadgePercent, Heart, Music } from "lucide-react";
+import { BadgePercent, Heart, Music, UtensilsCrossed } from "lucide-react";
 import StatusBadge from "./StatusBadge.jsx";
 import { formatDistanceKm } from "../utils/geo.js";
 import { formatCurrency, formatEventWhen, getStartingPrice } from "../utils/format.js";
 import { barCard as t } from "../texts/app.js";
 
 // Cartão da lista: foto à esquerda, status, nome, distância/bairro/preço e,
-// em etiquetas, a promoção de hoje e o próximo evento.
+// em etiquetas, a promoção de hoje e o próximo evento. Na busca por comida/bebida,
+// a primeira etiqueta é o item encontrado no cardápio, com o preço.
 export default function BarCard({ bar, isFavorite, onSelect, onToggleFavorite }) {
   const startingPrice = getStartingPrice(bar);
   const nextEvent = bar.events?.[0];
+  const menuMatch = bar.menuMatches?.[0];
+  const extraMatches = (bar.menuMatches?.length ?? 0) - 1;
   const meta = [
     bar.hasCoordinates ? formatDistanceKm(bar.distanceKm) : null,
     bar.neighborhood || bar.city,
@@ -47,6 +50,16 @@ export default function BarCard({ bar, isFavorite, onSelect, onToggleFavorite })
           />
           <h2>{bar.name}</h2>
           <p className="bar-card-meta">{meta}</p>
+          {menuMatch && (
+            <p className="bar-tag bar-tag-menu" aria-label={`${t.menuMatchAria}: ${menuMatch.name}`}>
+              <UtensilsCrossed size={13} aria-hidden="true" />
+              <span>
+                {menuMatch.name}
+                {menuMatch.price > 0 ? ` · ${formatCurrency(menuMatch.price)}` : ""}
+              </span>
+              {extraMatches > 0 && <em>{t.moreMatches(extraMatches)}</em>}
+            </p>
+          )}
           {bar.promotion && (
             <p className="bar-tag bar-tag-promo">
               <BadgePercent size={13} aria-hidden="true" />
