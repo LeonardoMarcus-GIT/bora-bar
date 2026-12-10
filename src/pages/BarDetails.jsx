@@ -9,7 +9,10 @@ import {
   MessageCircle,
   Navigation,
   Phone,
-  Route
+  Route,
+  Share2,
+  Sparkles,
+  Timer
 } from "lucide-react";
 import MenuCategory from "../components/MenuCategory.jsx";
 import MenuNav from "../components/MenuNav.jsx";
@@ -23,6 +26,9 @@ import { formatCurrency } from "../utils/format.js";
 import { formatDistanceKm } from "../utils/geo.js";
 import { barDetails as t } from "../texts/bar.js";
 import { getPhoneDigits, getRouteLinks } from "../utils/barLinks.js";
+import { getUpdatedWhen, isNewBar } from "../utils/freshness.js";
+import { formatMinutesLeft, getPromotionMinutesLeft } from "../utils/promotionTime.js";
+import { shareBar } from "../utils/share.js";
 
 function formatEventDate(value) {
   return new Intl.DateTimeFormat("pt-BR", {
@@ -51,6 +57,12 @@ export default function BarDetails({
     ? formatDistanceKm(bar.distanceKm)
     : null;
   const routeLinks = getRouteLinks(bar);
+  const isNew = isNewBar(bar);
+  const updatedWhen = getUpdatedWhen(bar);
+  const now = new Date();
+  // "Acaba em 1h20" só com o bar aberto.
+  const promoTimeLeft = (promotion) =>
+    bar.isOpen ? formatMinutesLeft(getPromotionMinutesLeft(promotion, now)) : "";
   const menuCategories = Object.entries(bar.menu ?? {})
     .filter(([, items]) => items.length > 0)
     .map(([category]) => category);
@@ -87,6 +99,21 @@ export default function BarDetails({
 
       <section className="details-hero">
         <img src={bar.image} alt={t.heroAlt(bar.name)} />
+        <button
+          className="details-share"
+          type="button"
+          onClick={() => shareBar(bar)}
+          aria-label={t.shareBar(bar.name)}
+          title={t.share}
+        >
+          <Share2 size={18} aria-hidden="true" />
+        </button>
+        {isNew && (
+          <span className="details-new">
+            <Sparkles size={13} aria-hidden="true" />
+            {t.newBadge}
+          </span>
+        )}
         <div className="details-hero-overlay">
           <h1>{bar.name}</h1>
           <p>
@@ -193,6 +220,12 @@ export default function BarDetails({
                   <span>
                     <strong>{promotion.title}</strong>
                     {promotion.description && <small>{promotion.description}</small>}
+                    {promoTimeLeft(promotion) && (
+                      <b className="promo-countdown">
+                        <Timer size={13} aria-hidden="true" />
+                        {t.endsIn(promoTimeLeft(promotion))}
+                      </b>
+                    )}
                   </span>
                 </div>
               ))}
@@ -201,7 +234,15 @@ export default function BarDetails({
             bar.promotion && (
               <div className="promo-box">
                 <BadgePercent size={20} aria-hidden="true" />
-                <span>{bar.promotion}</span>
+                <span>
+                  {bar.promotion}
+                  {promoTimeLeft({ title: bar.promotion }) && (
+                    <b className="promo-countdown">
+                      <Timer size={13} aria-hidden="true" />
+                      {t.endsIn(promoTimeLeft({ title: bar.promotion }))}
+                    </b>
+                  )}
+                </span>
               </div>
             )
           )}
@@ -255,7 +296,14 @@ export default function BarDetails({
       <section className="menu-section">
         <div className="section-heading">
           <div>
-            <p className="section-kicker">{t.menuKicker}</p>
+            {/* Cardápio mexido hoje/ontem: o selo entra no lugar do "Confira antes de sair". */}
+            {updatedWhen ? (
+              <p className={`updated-pill${updatedWhen === "today" ? " is-today" : ""}`}>
+                {updatedWhen === "today" ? t.updatedToday : t.updatedYesterday}
+              </p>
+            ) : (
+              <p className="section-kicker">{t.menuKicker}</p>
+            )}
             <h2>{t.menuTitle}</h2>
           </div>
           <span>{t.itemCount(Object.values(bar.menu).flat().length)}</span>
@@ -265,7 +313,11 @@ export default function BarDetails({
           {Object.entries(bar.menu)
             .filter(([, items]) => items.length > 0)
             .map(([category, items]) => (
-              <MenuCategory key={category} name={category} items={items} />
+              <MenuCategory
+                key={category}
+                name={category}
+                items={items}
+              />
             ))}
         </div>
       </section>

@@ -5,7 +5,7 @@
 ## O que já foi construído
 
 O Bora Bar já é um produto funcionando, não um protótipo: compila sem erro, está
-publicado na Netlify (https://bora-bar.netlify.app) e tem login e segurança bem feitos.
+publicado na Vercel (https://bora-bar-three.vercel.app) e tem login e segurança bem feitos.
 
 Ainda não há clientes reais: os 6 bares, fotos, donos, avaliações e cliques no
 banco são todos de teste. O produto ainda não foi colocado à prova no mercado.
@@ -13,7 +13,7 @@ banco são todos de teste. O produto ainda não foi colocado à prova no mercado
 **Para quem procura um bar**
 
 - Lista de bares por distância (GPS ou endereço do perfil), num raio de 20 km
-- Busca por nome, bairro ou cidade, e filtros: aberto agora, promoção, mais barato
+- Busca por nome, bairro, cidade ou comida/bebida do cardápio ("caipirinha", "porção de peixe"), com os bares mais perto primeiro, e filtros: aberto agora, promoção, mais barato
 - Página de cada bar com foto, cardápio, promoções, próximos eventos e avaliações
 - Botões de WhatsApp, ligar, Google Maps e Waze
 - Favoritos, cadastro e recuperação de senha

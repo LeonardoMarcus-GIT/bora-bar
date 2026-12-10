@@ -207,7 +207,7 @@ const WEEK_DAYS = [
   { id: "wed", label: "Qua" },
   { id: "thu", label: "Qui" },
   { id: "fri", label: "Sex" },
-  { id: "sat", label: "Sab" },
+  { id: "sat", label: "Sáb" },
   { id: "sun", label: "Dom" }
 ];
 

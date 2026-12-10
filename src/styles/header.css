@@ -215,6 +215,61 @@
   white-space: nowrap;
 }
 
+/* Primeira sugestão da busca por comida/bebida: "Onde tem chope · 5 bares com isso no cardápio". */
+.search-suggestion.is-menu-query {
+  min-height: 56px;
+  margin-bottom: 4px;
+  border-color: rgba(255, 113, 91, 0.32);
+  background: rgba(255, 113, 91, 0.14);
+}
+
+.search-suggestion.is-menu-query > svg {
+  box-sizing: content-box;
+  padding: 8px;
+  border-radius: 50%;
+  background: var(--coral);
+  color: #151515;
+}
+
+.search-suggestion.is-menu-query strong {
+  font-size: 0.98rem;
+}
+
+.search-suggestion.is-menu-query small {
+  color: rgba(255, 224, 216, 0.82);
+}
+
+.search-suggestion-count {
+  margin-right: 0.12em;
+  color: var(--coral);
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+
+.search-suggestion-action {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--coral) !important;
+}
+
+.search-suggestion-action svg {
+  color: inherit;
+}
+
+/* Preço do item: "R$ 12,00" ou, em vários bares, "a partir de" em cima do menor preço. */
+.search-suggestion-price {
+  display: grid;
+  justify-items: end;
+  line-height: 1.15;
+}
+
+.search-suggestion-price small {
+  color: var(--muted);
+  font-size: 0.66rem;
+  font-weight: 600;
+}
+
 .search-box input::placeholder,
 .field-with-icon input::placeholder,
 .field-with-icon textarea::placeholder {

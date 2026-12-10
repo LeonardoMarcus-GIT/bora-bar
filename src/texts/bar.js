@@ -38,7 +38,19 @@ export const barDetails = {
   menuTitle: "Cardápio",
   itemCount: (count) => `${count} ${count === 1 ? "item" : "itens"}`,
   eventsTitle: "Próximos eventos",
-  entry: "Entrada:"
+  entry: "Entrada:",
+  share: "Compartilhar",
+  shareBar: (name) => `Compartilhar ${name}`,
+  newBadge: "Novo no Bora Bar",
+  updatedToday: "Atualizado hoje",
+  updatedYesterday: "Atualizado ontem",
+  endsIn: (time) => `Acaba em ${time}`
+};
+
+// Mensagem de compartilhar (utils/share.js).
+export const share = {
+  barText: (name) => `Bora no ${name}?`,
+  barTextPromo: (name, promotion) => `Bora no ${name}? ${promotion}`
 };
 
 export const reviews = {

@@ -1,0 +1,552 @@
+/* Melhorias de descoberta (10/12/2026), separadas por bloco para dar para tirar
+   uma sem mexer nas outras: chips de vontade, buscas recentes/populares,
+   "Hoje em...", contagem regressiva, selos, compartilhar e mapa.
+   Pensado primeiro para celular (testado em 360 px e 390 px). */
+
+/* ---------- Chips de vontade (abaixo da busca) ---------- */
+.craving-strip {
+  display: flex;
+  gap: 8px;
+  margin: 12px -18px 0;
+  padding: 2px 18px 4px;
+  overflow-x: auto;
+  scroll-padding: 18px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.craving-strip::-webkit-scrollbar { display: none; }
+
+.craving-chip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid rgba(255, 113, 91, 0.35);
+  border-radius: 999px;
+  background: rgba(255, 113, 91, 0.1);
+  color: #ffd9d1;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+
+.craving-chip svg { flex: 0 0 auto; color: var(--coral); }
+.craving-chip:active { transform: scale(0.95); }
+
+.craving-chip.is-active {
+  border-color: var(--coral);
+  background: var(--coral);
+  color: #1b1b1b;
+}
+
+.craving-chip.is-active svg { color: #1b1b1b; }
+
+/* ---------- Lista / Mapa (na linha "6 bares encontrados") ---------- */
+.home-page .location-summary { min-height: 36px; }
+.home-page .location-summary > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+.view-toggle {
+  display: inline-flex;
+  flex: 0 0 auto;
+  margin-left: auto;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+}
+
+.view-toggle button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 30px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.view-toggle button svg { color: inherit; }
+.view-toggle button.is-active { background: var(--coral); color: #1b1b1b; }
+
+/* ---------- Buscas recentes e mais procurados ---------- */
+.search-starters { gap: 2px; }
+
+.search-starters-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px 4px;
+  color: var(--muted);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.search-starters-head button {
+  min-height: 32px;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  color: var(--coral);
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.search-recent { grid-template-columns: auto minmax(0, 1fr); min-height: 44px; }
+.search-recent svg { color: var(--muted); }
+
+.search-popular {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 4px 8px 8px;
+}
+
+.search-popular button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.search-popular svg { color: var(--coral); }
+
+/* ---------- Hoje em <cidade> ---------- */
+.today-strip .home-section-title { margin-top: 22px; }
+
+/* Baralho: o cartão da frente ocupa a largura menos a "pilha" que aparece à direita. */
+.today-deck {
+  position: relative;
+  aspect-ratio: 16 / 9.4;
+  width: calc(100% - 46px);
+  max-width: 420px;
+  margin-bottom: 4px;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.today-deck.is-single { width: 100%; }
+
+.today-card {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  border-radius: 20px;
+  background: var(--card);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transform-origin: 50% 60%;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+  transition: transform 0.42s cubic-bezier(0.22, 0.9, 0.25, 1), opacity 0.42s ease;
+  will-change: transform;
+  backface-visibility: hidden;
+}
+
+.today-deck.is-dragging .today-card { transition: none; cursor: grabbing; }
+.today-card:focus-visible { outline: 2px solid var(--coral); outline-offset: 3px; }
+
+/* Os de trás ficam um pouco mais escuros, para o da frente se destacar. */
+.today-card::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  background: #000;
+  opacity: var(--dim, 0);
+  pointer-events: none;
+  transition: opacity 0.42s ease;
+}
+
+.today-dots {
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+  width: calc(100% - 46px);
+  max-width: 420px;
+  margin-top: 16px;
+}
+
+.today-dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+  transition: width 0.3s ease, background 0.3s ease;
+}
+
+.today-dots i.is-active { width: 18px; background: var(--coral); }
+
+@media (prefers-reduced-motion: reduce) {
+  .today-card, .today-card::before, .today-dots i { transition: none; }
+}
+
+.today-card img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.today-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(rgba(0, 0, 0, 0.15), transparent 30%, rgba(0, 0, 0, 0.9));
+}
+
+.today-card-text {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 2px;
+  padding: 12px;
+}
+
+.today-card-when {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: calc(100% - 20px);
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(20, 20, 20, 0.72);
+  color: var(--ink);
+  font-size: 0.72rem;
+  font-style: normal;
+  font-weight: 800;
+  white-space: nowrap;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.today-card-when svg { flex: 0 0 auto; color: var(--coral); }
+.today-card-when.is-urgent { background: var(--coral); color: #1a0d0a; }
+.today-card-when.is-urgent svg { color: inherit; }
+
+.today-card-text strong,
+.today-card-text small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.today-card-text strong { font-size: 1.02rem; line-height: 1.2; letter-spacing: -0.02em; }
+.today-card-text small { color: #ddd6ce; font-size: 0.76rem; }
+
+/* ---------- Contagem regressiva das promoções ---------- */
+/* Linha própria embaixo da promoção, para não cortar o texto dela. */
+.bar-tag-countdown { background: var(--coral); color: #1a0d0a; font-weight: 800; }
+
+.promo-countdown {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: fit-content;
+  margin-top: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--coral);
+  color: #1a0d0a;
+  font-size: 0.76rem;
+  font-weight: 800;
+}
+
+.promo-card-countdown {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: fit-content;
+  color: var(--coral);
+  font-size: 0.76rem;
+  font-weight: 800;
+}
+
+/* ---------- Selos "Novo" e "Atualizado hoje" ---------- */
+/* "Novo" fica sobre a foto do cartão, para não empurrar a linha de status. */
+.new-pill {
+  position: absolute;
+  z-index: 1;
+  top: 8px;
+  left: 8px;
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #ffd36b;
+  color: #1b1b1b;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.details-new {
+  position: absolute;
+  z-index: 2;
+  top: 14px;
+  left: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  background: #ffd36b;
+  color: #1b1b1b;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.updated-pill {
+  display: inline-block;
+  margin: 0 0 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-style: normal;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.updated-pill.is-today { background: rgba(66, 184, 115, 0.16); color: #7fe0a6; }
+
+/* ---------- Compartilhar ---------- */
+.details-share {
+  position: absolute;
+  z-index: 2;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 50%;
+  background: rgba(20, 20, 20, 0.6);
+  color: #fff;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.details-share:active { transform: scale(0.94); }
+
+/* ---------- Mapa ---------- */
+.bar-map-section { margin-top: 16px; }
+
+.bar-map-frame {
+  position: relative;
+  overflow: hidden;
+  height: clamp(360px, 62svh, 620px);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: #222;
+}
+
+.bar-map { position: absolute; inset: 0; }
+.bar-map.leaflet-container { background: #1f1f1f; font-family: inherit; }
+
+.bar-map-empty,
+.bar-map-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.84rem;
+}
+
+.bar-map-empty {
+  position: absolute;
+  z-index: 500;
+  inset: 50% 16px auto;
+  transform: translateY(-50%);
+  text-align: center;
+}
+
+.bar-map-note { margin-top: 8px; padding: 0 2px; }
+
+.map-pin {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 2px;
+  border-radius: 50%;
+  background: var(--coral);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+.map-pin i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 2px solid #1b1b1b;
+  border-radius: 50%;
+  background: #333 center / cover no-repeat;
+}
+
+.map-pin.is-closed { background: #8a8580; }
+.map-pin.is-closed i { filter: grayscale(0.6) brightness(0.8); }
+.map-pin.is-selected { background: #fff; }
+
+.map-user-dot {
+  display: block;
+  width: 20px;
+  height: 20px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: #4da3ff;
+  box-shadow: 0 0 0 8px rgba(77, 163, 255, 0.22);
+}
+
+.bar-map-card {
+  position: absolute;
+  z-index: 800;
+  right: 10px;
+  bottom: 24px;
+  left: 10px;
+  animation: home-sobe 0.3s var(--ease-out) both;
+}
+
+.bar-map-card-main {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 12px 8px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 18px;
+  background: rgba(30, 30, 30, 0.96);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 16px 34px rgba(0, 0, 0, 0.5);
+}
+
+.bar-map-card-main img {
+  width: 76px;
+  height: 76px;
+  border-radius: 12px;
+  object-fit: cover;
+}
+
+.bar-map-card-text { display: grid; gap: 2px; min-width: 0; padding-right: 22px; }
+.bar-map-card-text .status-badge { display: block; padding: 0; background: none; font-size: 0.7rem; justify-self: start; min-height: 0; }
+.bar-map-card-text .status-badge.open { color: var(--coral); }
+.bar-map-card-text .status-badge.closing-soon { color: #ffc2b5; }
+.bar-map-card-text .status-badge.closed { color: #ddd6ce; backdrop-filter: none; }
+
+.bar-map-card-text strong,
+.bar-map-card-text small,
+.bar-map-card-text em span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bar-map-card-text strong { font-size: 1rem; letter-spacing: -0.02em; }
+.bar-map-card-text small { color: var(--muted); font-size: 0.74rem; }
+
+.bar-map-card-text em {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  color: var(--coral);
+  font-size: 0.72rem;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.bar-map-card-text em svg { flex: 0 0 auto; }
+.bar-map-card-go { color: var(--coral); }
+
+.bar-map-card-close {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--muted);
+  cursor: pointer;
+}
+
+/* Leaflet no tom do app: o mapa claro do OpenStreetMap vira escuro. */
+.bar-map-tiles { filter: invert(1) hue-rotate(180deg) brightness(0.95) contrast(0.9) saturate(0.6); }
+
+.bar-map-frame .bar-map .leaflet-control-zoom a {
+  width: 34px;
+  height: 34px;
+  border-color: var(--line) !important;
+  background: rgba(30, 30, 30, 0.92);
+  color: var(--ink);
+  line-height: 34px;
+}
+
+.bar-map-frame .bar-map .leaflet-control-attribution {
+  background: rgba(20, 20, 20, 0.7);
+  color: #9a948d;
+  font-size: 0.6rem;
+  margin: 0 10px 4px 0;
+  border-radius: 6px;
+}
+
+.bar-map-frame .bar-map .leaflet-control-attribution a { color: #c9c2ba; }
+.bar-map .leaflet-marker-icon:focus-visible { outline: 2px solid #fff; border-radius: 50%; }
+
+/* Placeholder longo da busca termina em "..." em vez de cortar a letra no meio. */
+.home-page .search-box input { text-overflow: ellipsis; }
+
+/* Telas bem estreitas (≈360 px): tudo um pouco mais compacto, sem quebrar linha. */
+@media (max-width: 380px) {
+  .craving-chip { padding: 0 12px; font-size: 0.8rem; }
+  .view-toggle button { padding: 0 9px; }
+  .home-page .location-summary { font-size: 0.76rem; }
+  .today-deck, .today-dots { width: calc(100% - 40px); }
+}
+
+/* Etiquetas do cartão (item, promoção, contagem) usam também o espaço embaixo do
+   coração: em telas de 360 px cortavam o texto cedo demais. */
+.home-page .bar-card .bar-tag { max-width: calc(100% + 36px); margin-right: -36px; }

@@ -1,4 +1,34 @@
-export const mockBars = [
+// Datas relativas a hoje, para os selos "Novo" e "Atualizado hoje" e para
+// "Hoje em Volta Redonda" aparecerem rodando localmente sem o Supabase.
+function hoursFromToday(hour, dayOffset = 0) {
+  const date = new Date();
+  date.setDate(date.getDate() + dayOffset);
+  date.setHours(hour, 0, 0, 0);
+  return date.toISOString();
+}
+
+const mockExtras = {
+  "esquina-77": { createdAt: hoursFromToday(12, -6), updatedAt: hoursFromToday(9) },
+  "boteco-do-porto": { createdAt: hoursFromToday(12, -90), updatedAt: hoursFromToday(15, -1) },
+  "samba-da-rua": {
+    createdAt: hoursFromToday(12, -120),
+    updatedAt: hoursFromToday(10),
+    vibes: ["musica-ao-vivo", "festa"],
+    events: [
+      { id: "roda-de-samba", title: "Roda de samba", description: "Samba de raiz com o grupo da casa", startsAt: hoursFromToday(21), endsAt: hoursFromToday(23, 0), price: 15 }
+    ]
+  },
+  "quintal-boa-prosa": {
+    createdAt: hoursFromToday(12, -60),
+    vibes: ["musica-ao-vivo", "comer-bem"],
+    events: [
+      { id: "voz-e-violao", title: "Voz e violão com Lia", description: "MPB no quintal", startsAt: hoursFromToday(20), endsAt: hoursFromToday(22), price: null }
+    ]
+  },
+  "varanda-aurora": { createdAt: hoursFromToday(12, -12), vibes: ["drinks", "date", "rooftop"] }
+};
+
+const baseMockBars = [
   {
     id: "esquina-77",
     name: "Esquina 77",
@@ -13,7 +43,7 @@ export const mockBars = [
     priceLevel: "$$",
     promotion: "Chopp em dobro até 20h",
     address: "Rua 33, 77 - Vila Santa Cecília, Volta Redonda",
-    hours: "Seg a qui: 17h-00h | Sex e sab: 17h-02h | Dom: 16h-23h",
+    hours: "Seg a qui: 17h-00h | Sex e sáb: 17h-02h | Dom: 16h-23h",
     phone: "(24) 95555-0177",
     description:
       "Bar de esquina com mesas na calçada, chopp gelado e porções clássicas para dividir.",
@@ -93,7 +123,7 @@ export const mockBars = [
     priceLevel: "$$$",
     promotion: "",
     address: "Rua Paulo de Frontin, 1200 - Jardim Amália, Volta Redonda",
-    hours: "Qua a sab: 18h-02h | Dom: 12h-18h",
+    hours: "Qua a sáb: 18h-02h | Dom: 12h-18h",
     phone: "(24) 98888-1200",
     description:
       "Varanda arejada, cozinha de bar autoral e carta de drinks para noites mais longas.",
@@ -173,7 +203,7 @@ export const mockBars = [
     priceLevel: "$$",
     promotion: "Música ao vivo sem couvert às quintas",
     address: "Rua Gustavo Lira, 310 - Centro, Volta Redonda",
-    hours: "Qui a sab: 17h-02h | Dom: 13h-21h",
+    hours: "Qui a sáb: 17h-02h | Dom: 13h-21h",
     phone: "(24) 96666-0310",
     description:
       "Quintal urbano com mesas coletivas, cervejas locais e porções bem servidas.",
@@ -240,3 +270,5 @@ export const mockBars = [
     }
   }
 ];
+
+export const mockBars = baseMockBars.map((bar) => ({ ...bar, ...(mockExtras[bar.id] ?? {}) }));

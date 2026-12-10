@@ -24,7 +24,7 @@ banco — os 6 bares, fotos, cardápios, donos vinculados, avaliações e clique
 Pode apagar ou reescrever esses dados quando necessário (avisando antes).
 Exceção: **Restaurante Cantinho Português** (`cantinho-portugues`) é real (de um
 amigo do dono do projeto) e é o primeiro piloto — página em
-https://bora-bar.netlify.app/r/cantinho-portugues, fora do guia. Não apagar.
+https://bora-bar-three.vercel.app/r/cantinho-portugues, fora do guia. Não apagar.
 
 **WhatsApp comercial (quem vende o Bora Bar):** 24 99219-6584, em
 `SALES_WHATSAPP` de `src/texts/contact.js`. Não confundir com o
@@ -42,7 +42,7 @@ WhatsApp de cada bar (campo `phone`), que o próprio dono cadastra no painel.
 - Visual: Versão 3 "Bolso" (30/10/2026) — fontes Plus Jakarta Sans + Instrument Serif itálica, cinza `#1b1b1b` e coral; protótipos das 3 versões em `../bora-bar-conceitos/`
 - Ícones: `lucide-react`. Fundo cinza liso, sem efeito de luz (a biblioteca `ogl` ficou sem uso em `package.json`)
 - Backend: Supabase (Postgres + Auth + Storage), acessado direto do navegador com a chave pública; a segurança está nas policies RLS
-- Uma função serverless: `api/geocode-profile.js` (CEP/endereço → latitude/longitude via Nominatim), servida na Netlify pelo adaptador `netlify/functions/geocode-profile.mjs`
+- Funções serverless da Vercel em `api/`: `geocode-profile.js` (CEP/endereço → latitude/longitude via Nominatim) e `link-preview.js` (prévia do link `/r/<id>`)
 - APIs públicas usadas no navegador: ViaCEP (endereço por CEP) e IBGE (estados e cidades)
 
 ## Comandos
@@ -73,15 +73,15 @@ e login/painel ficam indisponíveis.
 ## Infraestrutura
 
 - Supabase: projeto **Projeto-Bora-Bar** (ref `ovwhjngjismvlwhoqtmr`, região us-west-2)
-- **Site no ar: Netlify — https://bora-bar.netlify.app**, ligado ao GitHub
-  `LeonardoMarcus-GIT/bora-bar`. Cada push na `main` publica sozinho em ~1 min.
-  Para o usuário ver uma mudança: commit + push na `main` e recarregar o site.
-  Não é preciso rodar `npm run dev`.
-- Vercel (`bora-bar-three.vercel.app`, projeto **bora-bar**) é uma publicação
-  antiga e parada, sem ligação com o GitHub. `vercel.json` ficou só por histórico.
-- Supabase Auth: confirmar que *Site URL* e *Redirect URLs* apontam para
-  `https://bora-bar.netlify.app` (o `supabase/README.md` ainda cita a Vercel);
-  senão os e-mails de confirmação e de nova senha levam para o site antigo.
+- **Site no ar: Vercel — https://bora-bar-three.vercel.app** (projeto **bora-bar**),
+  ligado ao GitHub `LeonardoMarcus-GIT/bora-bar`. Cada push na `main` publica
+  sozinho em ~1 min. Para o usuário ver uma mudança: commit + push na `main` e
+  recarregar o site. Não é preciso rodar `npm run dev`. Configuração em `vercel.json`.
+- Hospedagem é SÓ a Vercel (decisão de 10/12/2026). A Netlify
+  (`bora-bar.netlify.app`) foi abandonada; não criar nada para ela.
+- Supabase Auth: *Site URL* e *Redirect URLs* devem apontar para
+  `https://bora-bar-three.vercel.app`; senão os e-mails de confirmação e de nova
+  senha levam para o site antigo.
 
 ## Como o código está organizado
 
@@ -90,8 +90,9 @@ e login/painel ficam indisponíveis.
   a marca Bora Bar. `bars.is_listed = false` = só essa página, fora do guia.
   É o produto que se vende primeiro; depois liga `is_listed` e ele entra no app.
   Usa a MESMA `BarDetails` do app (design idêntico). `/r/<id>/qr` = cartão de
-  QR Code para imprimir. A prévia do link (Open Graph) é feita pela edge
-  function `netlify/edge-functions/link-preview.js`.
+  QR Code para imprimir. A prévia do link (Open Graph) é feita pela função
+  `api/link-preview.js`: o `vercel.json` manda para ela só os robôs de prévia
+  (WhatsApp, Facebook, Telegram...), reconhecidos pelo User-Agent.
 - `src/App.jsx` concentra o estado global (lista de bares, filtros, busca,
   favoritos, localização) e o roteamento. **O roteamento é por hash**
   (`#app`, `#bar/<id>`, `#clima/<id>`, `#business`, `#profile`, `#login`,

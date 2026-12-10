@@ -1,7 +1,9 @@
 import { useMemo, useState } from "react";
-import { BadgePercent, LocateFixed, MapPin, MapPinned, Navigation, Search, Store } from "lucide-react";
+import { BadgePercent, ChevronRight, Clock3, List, LocateFixed, Map as MapIcon, MapPin, MapPinned, Navigation, Search, Store, TrendingUp, UtensilsCrossed } from "lucide-react";
+import CravingChips from "./CravingChips.jsx";
 import logoSrc from "../assets/bora-bar-icon.png";
 import { normalizeText } from "../utils/format.js";
+import { parseSearchQuery, textMatchesQuery } from "../utils/search.js";
 import { formatDistanceKm } from "../utils/geo.js";
 import { header as t } from "../texts/app.js";
 
@@ -16,10 +18,20 @@ export default function AppHeader({
   onSearchSelect,
   resultCount,
   searchSuggestions = [],
+  menuMatchCount = 0,
   summaryLabel,
   title,
   hasPromotions = false,
-  onPromotions
+  onPromotions,
+  cravingItems = [],
+  activeCravingId = "",
+  onToggleCraving,
+  recentSearches = [],
+  popularSearches = [],
+  onCommitSearch,
+  onClearRecent,
+  viewMode = "list",
+  onViewModeChange
 }) {
   const [isSuggestionsOpen, setIsSuggestionsOpen] = useState(false);
   const isLoadingLocation = locationStatus === "loading";
@@ -32,22 +44,54 @@ export default function AppHeader({
         : t.locationUse;
   const normalizedSearch = normalizeText(searchTerm.trim());
   const visibleSuggestions = useMemo(() => {
-    const matches = normalizedSearch
+    const terms = parseSearchQuery(searchTerm);
+    // Itens do cardápio só pelo nome do item; bar, bairro e cidade como antes.
+    const matches = terms.length
       ? searchSuggestions.filter((suggestion) =>
-          normalizeText(
-            `${suggestion.label} ${suggestion.detail ?? ""} ${suggestion.typeLabel ?? ""}`
-          ).includes(normalizedSearch)
+          textMatchesQuery(
+            suggestion.type === "item"
+              ? suggestion.label
+              : `${suggestion.label} ${suggestion.detail ?? ""} ${suggestion.typeLabel ?? ""}`,
+            terms
+          )
         )
       : searchSuggestions;
 
-    return matches.slice(0, 6);
-  }, [normalizedSearch, searchSuggestions]);
+    // Primeira opção: ver todos os bares que têm o que foi digitado no cardápio.
+    const menuQuery =
+      menuMatchCount > 0
+        ? [{
+            type: "menu-query",
+            value: searchTerm.trim(),
+            label: t.menuQueryLabel(searchTerm.trim()),
+            detail: t.menuQueryDetail(menuMatchCount),
+            count: menuMatchCount
+          }]
+        : [];
+
+    return [...menuQuery, ...matches].slice(0, 6);
+  }, [menuMatchCount, searchTerm, searchSuggestions]);
   const shouldShowSuggestions =
     isSuggestionsOpen && normalizedSearch.length >= 2 && visibleSuggestions.length > 0;
+  // Busca vazia e tocada: buscas recentes e as mais procuradas.
+  const shouldShowStarters =
+    isSuggestionsOpen &&
+    normalizedSearch.length === 0 &&
+    (recentSearches.length > 0 || popularSearches.length > 0);
+  const isPanelOpen = shouldShowSuggestions || shouldShowStarters;
 
   function handleSuggestionSelect(suggestion) {
     onSearchSelect?.(suggestion);
+    onCommitSearch?.(suggestion.type === "bar" ? "" : suggestion.value);
     setIsSuggestionsOpen(false);
+  }
+
+  // Recente ou popular: preenche a busca, guarda e fecha o teclado para mostrar a lista.
+  function handleStarterSelect(term) {
+    onSearchChange(term);
+    onCommitSearch?.(term);
+    setIsSuggestionsOpen(false);
+    document.activeElement?.blur?.();
   }
 
   return (
@@ -79,7 +123,17 @@ export default function AppHeader({
         <h2>{title ?? t.title}</h2>
       </div>
 
-      <div className={`search-box ${shouldShowSuggestions ? "has-suggestions" : ""}`}>
+      <form
+        className={`search-box ${isPanelOpen ? "has-suggestions" : ""}`}
+        role="search"
+        onSubmit={(event) => {
+          // "Ir" do teclado do celular: guarda a busca e fecha o teclado.
+          event.preventDefault();
+          onCommitSearch?.(searchTerm);
+          setIsSuggestionsOpen(false);
+          event.currentTarget.querySelector("input")?.blur();
+        }}
+      >
         <Search size={20} aria-hidden="true" />
         <input
           type="search"
@@ -95,6 +149,7 @@ export default function AppHeader({
           aria-expanded={shouldShowSuggestions}
           aria-controls="search-suggestions"
           autoComplete="off"
+          enterKeyHint="search"
         />
         <button
           className={`search-location-action ${hasLocation ? "is-active" : ""}`}
@@ -115,7 +170,7 @@ export default function AppHeader({
           <div className="search-suggestions" id="search-suggestions" role="listbox">
             {visibleSuggestions.map((suggestion) => (
               <button
-                className="search-suggestion"
+                className={`search-suggestion${suggestion.type === "menu-query" ? " is-menu-query" : ""}`}
                 type="button"
                 key={`${suggestion.type}-${suggestion.value}`}
                 onMouseDown={(event) => event.preventDefault()}
@@ -124,29 +179,130 @@ export default function AppHeader({
               >
                 {suggestion.type === "bar" ? (
                   <Store size={16} aria-hidden="true" />
+                ) : suggestion.type === "menu-query" ? (
+                  <Search size={16} aria-hidden="true" />
+                ) : suggestion.type === "item" ? (
+                  <UtensilsCrossed size={16} aria-hidden="true" />
                 ) : (
                   <MapPinned size={16} aria-hidden="true" />
                 )}
                 <span>
                   <strong>{suggestion.label}</strong>
-                  <small>{suggestion.detail}</small>
+                  {suggestion.type === "menu-query" ? (
+                    // Número de bares em destaque coral: "5 bares com isso no cardápio".
+                    <small>
+                      <b className="search-suggestion-count">{suggestion.count}</b>
+                      {t.menuQueryDetail(suggestion.count)}
+                    </small>
+                  ) : (
+                    <small>{suggestion.detail}</small>
+                  )}
                 </span>
-                <em>
-                  {Number.isFinite(suggestion.distanceKm)
-                    ? formatDistanceKm(suggestion.distanceKm)
-                    : suggestion.typeLabel}
-                </em>
+                {suggestion.type === "menu-query" ? (
+                  <em className="search-suggestion-action">
+                    {t.menuQueryAction}
+                    <ChevronRight size={15} aria-hidden="true" />
+                  </em>
+                ) : suggestion.type === "item" ? (
+                  // Item do cardápio: o preço à direita; em vários bares, o menor ("a partir de").
+                  <em className="search-suggestion-price">
+                    {suggestion.count > 1 && suggestion.priceLabel && <small>{t.priceFrom}</small>}
+                    {suggestion.priceLabel ||
+                      (Number.isFinite(suggestion.distanceKm) ? formatDistanceKm(suggestion.distanceKm) : "")}
+                  </em>
+                ) : (
+                  <em>
+                    {Number.isFinite(suggestion.distanceKm)
+                      ? formatDistanceKm(suggestion.distanceKm)
+                      : suggestion.typeLabel}
+                  </em>
+                )}
               </button>
             ))}
           </div>
         )}
-      </div>
+
+        {shouldShowStarters && (
+          <div className="search-suggestions search-starters" id="search-suggestions">
+            {recentSearches.length > 0 && (
+              <>
+                <div className="search-starters-head">
+                  <span>{t.recentTitle}</span>
+                  <button
+                    type="button"
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={onClearRecent}
+                  >
+                    {t.clearRecent}
+                  </button>
+                </div>
+                {recentSearches.map((term) => (
+                  <button
+                    className="search-suggestion search-recent"
+                    type="button"
+                    key={`recent-${term}`}
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => handleStarterSelect(term)}
+                  >
+                    <Clock3 size={16} aria-hidden="true" />
+                    <span><strong>{term}</strong></span>
+                  </button>
+                ))}
+              </>
+            )}
+            {popularSearches.length > 0 && (
+              <>
+                <div className="search-starters-head">
+                  <span>{t.popularTitle}</span>
+                </div>
+                <div className="search-popular">
+                  {popularSearches.map((term) => (
+                    <button
+                      type="button"
+                      key={`popular-${term}`}
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => handleStarterSelect(term)}
+                    >
+                      <TrendingUp size={14} aria-hidden="true" />
+                      {term}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+        )}
+      </form>
+
+      <CravingChips items={cravingItems} activeId={activeCravingId} onToggle={onToggleCraving} />
 
       <div className="location-summary" aria-live="polite">
         <MapPin size={18} aria-hidden="true" />
         <span>
           {isLoading ? t.loadingBars : summaryLabel ?? t.barsFound(resultCount)}
         </span>
+        {onViewModeChange && (
+          <div className="view-toggle" role="group" aria-label={t.viewAria}>
+            <button
+              type="button"
+              className={viewMode === "list" ? "is-active" : ""}
+              aria-pressed={viewMode === "list"}
+              onClick={() => onViewModeChange("list")}
+            >
+              <List size={15} aria-hidden="true" />
+              {t.viewList}
+            </button>
+            <button
+              type="button"
+              className={viewMode === "map" ? "is-active" : ""}
+              aria-pressed={viewMode === "map"}
+              onClick={() => onViewModeChange("map")}
+            >
+              <MapIcon size={15} aria-hidden="true" />
+              {t.viewMap}
+            </button>
+          </div>
+        )}
       </div>
     </header>
   );

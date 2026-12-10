@@ -25,12 +25,12 @@ VITE_SUPABASE_PUBLISHABLE_KEY=sua-chave-publica
 
 Reinicie o servidor local depois de criar ou alterar esse arquivo.
 
-## 4. Publicar na Netlify
+## 4. Publicar na Vercel
 
-O site fica em https://bora-bar.netlify.app e publica sozinho a cada push na
-branch `main` do GitHub. No painel da Netlify, as mesmas variaveis ficam em:
+O site fica em https://bora-bar-three.vercel.app e publica sozinho a cada push na
+branch `main` do GitHub. No painel da Vercel, as mesmas variaveis ficam em:
 
-Site configuration > Environment variables (escopos: Builds e Functions)
+Project bora-bar > Settings > Environment Variables (Production e Preview)
 
 Depois de mudar variaveis, faca um novo deploy.
 
@@ -38,9 +38,9 @@ Depois de mudar variaveis, faca um novo deploy.
 
 No painel do Supabase, abra Authentication > URL Configuration:
 
-- Site URL: `https://bora-bar.netlify.app`
+- Site URL: `https://bora-bar-three.vercel.app`
 - Redirect URLs:
-  - `https://bora-bar.netlify.app/*`
+  - `https://bora-bar-three.vercel.app/*`
   - `http://localhost:5173/*`
 
 Em Authentication > Providers > Email, deixe email/senha habilitado. Para o fluxo

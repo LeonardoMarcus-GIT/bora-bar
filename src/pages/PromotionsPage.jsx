@@ -1,4 +1,5 @@
-import { ArrowUpRight, BadgePercent, Music } from "lucide-react";
+import { ArrowUpRight, BadgePercent, Music, Timer } from "lucide-react";
+import { formatMinutesLeft, getPromotionMinutesLeft } from "../utils/promotionTime.js";
 import StatusBadge from "../components/StatusBadge.jsx";
 import { promotionsPage as t } from "../texts/app.js";
 
@@ -88,6 +89,12 @@ export default function PromotionsPage({ bars, isLoading, onSelectBar }) {
                       {[bar.name, bar.neighborhood].filter(Boolean).join(" · ")}
                     </span>
                     <strong>{promotion.title}</strong>
+                    {bar.isOpen && getPromotionMinutesLeft(promotion, now) && (
+                      <span className="promo-card-countdown">
+                        <Timer size={13} aria-hidden="true" />
+                        {t.endsIn(formatMinutesLeft(getPromotionMinutesLeft(promotion, now)))}
+                      </span>
+                    )}
                     <StatusBadge
                       isOpen={bar.isOpen}
                       isClosingSoon={bar.isClosingSoon}

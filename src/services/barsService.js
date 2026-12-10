@@ -1,5 +1,6 @@
 import { mockBars } from "../data/mockBars.js";
 import { isSupabaseConfigured, supabase } from "./supabaseClient.js";
+import { latestDate } from "../utils/freshness.js";
 
 const imageReplacements = {
   "https://images.unsplash.com/photo-1566737236500-c8ac43014a8e?auto=format&fit=crop&w=1200&q=80":
@@ -84,9 +85,22 @@ function mapBarFromDatabase(bar) {
       price: event.price === null ? null : Number(event.price)
     }));
 
+  // "Atualizado hoje": a mudança mais recente no perfil, cardápio, promoções ou eventos.
+  const updatedAt = latestDate([
+    bar.updated_at,
+    ...(bar.menu_categories ?? []).flatMap((category) => [
+      category.updated_at,
+      ...(category.menu_items ?? []).flatMap((item) => [item.created_at, item.updated_at])
+    ]),
+    ...(bar.promotions ?? []).flatMap((promotion) => [promotion.created_at, promotion.updated_at]),
+    ...(bar.bar_events ?? []).flatMap((event) => [event.created_at, event.updated_at])
+  ]);
+
   return {
     id: bar.id,
     name: bar.name,
+    createdAt: bar.created_at ?? null,
+    updatedAt,
     neighborhood: bar.neighborhood,
     city: bar.city,
     image: getSafeImageUrl(bar.image_url),
@@ -121,6 +135,7 @@ const BAR_SELECT = `
         slug,
         sort_order,
         is_active,
+        updated_at,
         menu_items (*)
       ),
       promotions (
@@ -130,7 +145,9 @@ const BAR_SELECT = `
         image_url,
         starts_at,
         ends_at,
-        is_active
+        is_active,
+        created_at,
+        updated_at
       ),
       bar_events (
         id,
@@ -140,7 +157,9 @@ const BAR_SELECT = `
         starts_at,
         ends_at,
         price,
-        is_active
+        is_active,
+        created_at,
+        updated_at
       )
     `;
 
