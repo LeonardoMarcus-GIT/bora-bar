@@ -14,7 +14,7 @@ Supabase (tabelas + RLS)
    ├── services/profilesService.js + authService.js ──► AuthPage / ProfilePage / AuthContext
    └── services/analyticsService.js ◄── BarDetails (registra cliques) ──► BusinessDashboard (mostra métricas)
 
-/api/geocode-profile (função Netlify) ◄── addressService.geocodeAddress ◄── AuthPage / ProfilePage / painel
+/api/geocode-profile (função Vercel) ◄── addressService.geocodeAddress ◄── AuthPage / ProfilePage / painel
 ```
 
 ---
@@ -28,18 +28,16 @@ Supabase (tabelas + RLS)
 | `package-lock.json` | Versões travadas das dependências (gerado pelo npm). |
 | `index.html` | HTML base em pt-BR com `<div id="root">` e meta description. Carrega `src/main.jsx`. Não tem tags Open Graph (prévia de link). |
 | `vite.config.js` | Config do Vite com plugin React e `base: "/"` (caminhos absolutos — necessário para a página `/r/<id>` achar os arquivos). |
-| `netlify.toml` | **Deploy ativo (https://bora-bar.netlify.app).** Build `npm run build`, saída `dist`, funções em `netlify/functions`; redireciona `/api/geocode-profile` para a função e todo o resto para `index.html`. |
-| `vercel.json` | Config da publicação antiga na Vercel (parada). Mantido só por histórico. |
+| `vercel.json` | **Deploy ativo (https://bora-bar-three.vercel.app).** Build `npm run build`, saída `dist`. Manda `/r/<id>` para `api/link-preview` só quando quem pede é robô de prévia (User-Agent de WhatsApp, Facebook, Telegram...); todo o resto que não é `/api/` vai para `index.html`. As funções de `api/` a Vercel publica sozinha. |
 | `.env.example` | Modelo das duas variáveis: `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY`. |
 | `.gitignore` | Ignora `node_modules`, `dist`, `.env*`, `.vercel`, `.netlify`, logs. |
 
-## `api/` e `netlify/functions/` — função serverless
+## `api/` — funções serverless (Vercel)
 
 | Arquivo | O que é |
 | --- | --- |
-| `netlify/edge-functions/link-preview.js` | **Prévia do link** de `/r/<id>` no WhatsApp/Instagram/Facebook: antes de entregar o `index.html`, busca o estabelecimento no Supabase (REST, chave pública das variáveis `VITE_SUPABASE_*` da Netlify) e coloca título, descrição e foto nas tags Open Graph. Se falhar, entrega o HTML sem mudança. Não atua em `/r/<id>/qr`. |
-| `netlify/functions/geocode-profile.mjs` | Adaptador da Netlify: converte o `Request` da Web para o formato request/response que `api/geocode-profile.js` espera e devolve um `Response`. Exposto em `/api/geocode-profile` pelo redirect do `netlify.toml`. |
-| `api/geocode-profile.js` | Lógica da `POST /api/geocode-profile` (escrita no formato da Vercel; na Netlify roda pelo adaptador acima). Recebe um endereço (CEP, rua, número, bairro, cidade, UF), monta várias buscas e consulta o **Nominatim** (OpenStreetMap) para achar latitude/longitude. Confere se o resultado é mesmo da cidade/UF informada, respeita limite de 1 requisição/segundo e guarda cache em memória por 30 dias. Se vier o token do usuário (`Authorization: Bearer`) e `saveProfile` não for `false`, grava a localização no perfil dele no Supabase. Usa `process.env.VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY`. |
+| `api/link-preview.js` | **Prévia do link** de `/r/<id>` no WhatsApp/Instagram/Facebook. Só recebe robôs de prévia (filtro no `vercel.json`). Busca o estabelecimento no Supabase (REST, chave pública das variáveis `VITE_SUPABASE_*` da Vercel), pega o `index.html` publicado e coloca título, descrição e foto nas tags Open Graph. Se falhar, entrega o HTML sem mudança. Não atua em `/r/<id>/qr`. |
+| `api/geocode-profile.js` | Lógica da `POST /api/geocode-profile` (função da Vercel). Recebe um endereço (CEP, rua, número, bairro, cidade, UF), monta várias buscas e consulta o **Nominatim** (OpenStreetMap) para achar latitude/longitude. Confere se o resultado é mesmo da cidade/UF informada, respeita limite de 1 requisição/segundo e guarda cache em memória por 30 dias. Se vier o token do usuário (`Authorization: Bearer`) e `saveProfile` não for `false`, grava a localização no perfil dele no Supabase. Usa `process.env.VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY`. |
 
 ## `scripts/`
 
