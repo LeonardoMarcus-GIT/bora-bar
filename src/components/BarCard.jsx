@@ -2,6 +2,7 @@ import { BadgePercent, Heart, Music, Timer, UtensilsCrossed } from "lucide-react
 import StatusBadge from "./StatusBadge.jsx";
 import { formatDistanceKm } from "../utils/geo.js";
 import { formatCurrency, formatEventWhen, getStartingPrice } from "../utils/format.js";
+import { isNewBar } from "../utils/freshness.js";
 import { formatMinutesLeft } from "../utils/promotionTime.js";
 import { barCard as t } from "../texts/app.js";
 
@@ -15,6 +16,7 @@ export default function BarCard({ bar, isFavorite, onSelect, onToggleFavorite })
   const nextEvent = bar.events?.[0];
   const menuMatch = bar.menuMatches?.[0];
   const matchCount = bar.menuMatches?.length ?? 0;
+  const isNew = isNewBar(bar);
   const promoTimeLeft = formatMinutesLeft(bar.promoMinutesLeft);
   const meta = [
     bar.hasCoordinates ? formatDistanceKm(bar.distanceKm) : null,
@@ -45,6 +47,7 @@ export default function BarCard({ bar, isFavorite, onSelect, onToggleFavorite })
       >
         <div className="bar-card-media">
           <img className="bar-card-image" src={bar.image} alt="" loading="lazy" />
+          {isNew && <span className="new-pill">{t.newBadge}</span>}
         </div>
         <div className="bar-card-body">
           <StatusBadge

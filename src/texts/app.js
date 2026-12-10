@@ -57,6 +57,7 @@ export const barCard = {
   menuMatchAria: "Tem no cardápio",
   priceFrom: "a partir de",
   since: "desde",
+  newBadge: "Novo",
   endsIn: (time) => `Acaba em ${time}`
 };
 

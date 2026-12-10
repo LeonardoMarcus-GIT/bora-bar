@@ -222,6 +222,56 @@
   font-weight: 800;
 }
 
+/* ---------- Selos "Novo" e "Atualizado hoje" ---------- */
+/* "Novo" fica sobre a foto do cartão, para não empurrar a linha de status. */
+.new-pill {
+  position: absolute;
+  z-index: 1;
+  top: 8px;
+  left: 8px;
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #ffd36b;
+  color: #1b1b1b;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.details-new {
+  position: absolute;
+  z-index: 2;
+  top: 14px;
+  left: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  background: #ffd36b;
+  color: #1b1b1b;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.updated-pill {
+  display: inline-block;
+  margin: 0 0 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-style: normal;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.updated-pill.is-today { background: rgba(66, 184, 115, 0.16); color: #7fe0a6; }
+
 /* ---------- Compartilhar ---------- */
 .details-share {
   position: absolute;

@@ -11,6 +11,7 @@ import {
   Phone,
   Route,
   Share2,
+  Sparkles,
   Timer
 } from "lucide-react";
 import MenuCategory from "../components/MenuCategory.jsx";
@@ -25,6 +26,7 @@ import { formatCurrency } from "../utils/format.js";
 import { formatDistanceKm } from "../utils/geo.js";
 import { barDetails as t } from "../texts/bar.js";
 import { getPhoneDigits, getRouteLinks } from "../utils/barLinks.js";
+import { getUpdatedWhen, isNewBar } from "../utils/freshness.js";
 import { formatMinutesLeft, getPromotionMinutesLeft } from "../utils/promotionTime.js";
 import { shareBar } from "../utils/share.js";
 
@@ -55,6 +57,8 @@ export default function BarDetails({
     ? formatDistanceKm(bar.distanceKm)
     : null;
   const routeLinks = getRouteLinks(bar);
+  const isNew = isNewBar(bar);
+  const updatedWhen = getUpdatedWhen(bar);
   const now = new Date();
   // "Acaba em 1h20" só com o bar aberto.
   const promoTimeLeft = (promotion) =>
@@ -104,6 +108,12 @@ export default function BarDetails({
         >
           <Share2 size={18} aria-hidden="true" />
         </button>
+        {isNew && (
+          <span className="details-new">
+            <Sparkles size={13} aria-hidden="true" />
+            {t.newBadge}
+          </span>
+        )}
         <div className="details-hero-overlay">
           <h1>{bar.name}</h1>
           <p>
@@ -286,7 +296,14 @@ export default function BarDetails({
       <section className="menu-section">
         <div className="section-heading">
           <div>
-            <p className="section-kicker">{t.menuKicker}</p>
+            {/* Cardápio mexido hoje/ontem: o selo entra no lugar do "Confira antes de sair". */}
+            {updatedWhen ? (
+              <p className={`updated-pill${updatedWhen === "today" ? " is-today" : ""}`}>
+                {updatedWhen === "today" ? t.updatedToday : t.updatedYesterday}
+              </p>
+            ) : (
+              <p className="section-kicker">{t.menuKicker}</p>
+            )}
             <h2>{t.menuTitle}</h2>
           </div>
           <span>{t.itemCount(Object.values(bar.menu).flat().length)}</span>

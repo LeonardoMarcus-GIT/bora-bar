@@ -42,6 +42,9 @@ export const barDetails = {
   share: "Compartilhar",
   shareBar: (name) => `Compartilhar ${name}`,
   shareItem: (name) => `Compartilhar ${name}`,
+  newBadge: "Novo no Bora Bar",
+  updatedToday: "Atualizado hoje",
+  updatedYesterday: "Atualizado ontem",
   endsIn: (time) => `Acaba em ${time}`
 };
 
