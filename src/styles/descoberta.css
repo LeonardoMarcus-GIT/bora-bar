@@ -193,3 +193,31 @@
 
 .today-card-text strong { font-size: 1.02rem; line-height: 1.2; letter-spacing: -0.02em; }
 .today-card-text small { color: #ddd6ce; font-size: 0.76rem; }
+
+/* ---------- Contagem regressiva das promoções ---------- */
+/* Linha própria embaixo da promoção, para não cortar o texto dela. */
+.bar-tag-countdown { background: var(--coral); color: #1a0d0a; font-weight: 800; }
+
+.promo-countdown {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: fit-content;
+  margin-top: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--coral);
+  color: #1a0d0a;
+  font-size: 0.76rem;
+  font-weight: 800;
+}
+
+.promo-card-countdown {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: fit-content;
+  color: var(--coral);
+  font-size: 0.76rem;
+  font-weight: 800;
+}

@@ -1,7 +1,8 @@
-import { BadgePercent, Heart, Music, UtensilsCrossed } from "lucide-react";
+import { BadgePercent, Heart, Music, Timer, UtensilsCrossed } from "lucide-react";
 import StatusBadge from "./StatusBadge.jsx";
 import { formatDistanceKm } from "../utils/geo.js";
 import { formatCurrency, formatEventWhen, getStartingPrice } from "../utils/format.js";
+import { formatMinutesLeft } from "../utils/promotionTime.js";
 import { barCard as t } from "../texts/app.js";
 
 // Cartão da lista: foto à esquerda, status, nome, distância/bairro/preço e,
@@ -14,6 +15,7 @@ export default function BarCard({ bar, isFavorite, onSelect, onToggleFavorite })
   const nextEvent = bar.events?.[0];
   const menuMatch = bar.menuMatches?.[0];
   const matchCount = bar.menuMatches?.length ?? 0;
+  const promoTimeLeft = formatMinutesLeft(bar.promoMinutesLeft);
   const meta = [
     bar.hasCoordinates ? formatDistanceKm(bar.distanceKm) : null,
     bar.neighborhood || bar.city,
@@ -73,6 +75,13 @@ export default function BarCard({ bar, isFavorite, onSelect, onToggleFavorite })
             <p className="bar-tag bar-tag-promo">
               <BadgePercent size={13} aria-hidden="true" />
               <span>{bar.promotion}</span>
+            </p>
+          )}
+          {/* Contagem regressiva quando falta pouco: "Acaba em 1h20". */}
+          {bar.promotion && promoTimeLeft && (
+            <p className="bar-tag bar-tag-countdown">
+              <Timer size={13} aria-hidden="true" />
+              <span>{t.endsIn(promoTimeLeft)}</span>
             </p>
           )}
           {nextEvent && (

@@ -56,7 +56,8 @@ export const barCard = {
   startingAt: "A partir de",
   menuMatchAria: "Tem no cardápio",
   priceFrom: "a partir de",
-  since: "desde"
+  since: "desde",
+  endsIn: (time) => `Acaba em ${time}`
 };
 
 // "Hoje em <cidade>" (components/TodayStrip.jsx).
@@ -94,6 +95,7 @@ export const nearby = {
 
 // Tela de Promoções com a agenda (pages/PromotionsPage.jsx).
 export const promotionsPage = {
+  endsIn: (time) => `Acaba em ${time}`,
   kicker: "Hoje e nos próximos dias",
   title: "Promoções e eventos",
   loading: "Carregando promoções",

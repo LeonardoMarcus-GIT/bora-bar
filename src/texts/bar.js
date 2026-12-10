@@ -38,7 +38,8 @@ export const barDetails = {
   menuTitle: "Cardápio",
   itemCount: (count) => `${count} ${count === 1 ? "item" : "itens"}`,
   eventsTitle: "Próximos eventos",
-  entry: "Entrada:"
+  entry: "Entrada:",
+  endsIn: (time) => `Acaba em ${time}`
 };
 
 export const reviews = {

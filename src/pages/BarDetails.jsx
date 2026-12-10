@@ -9,7 +9,8 @@ import {
   MessageCircle,
   Navigation,
   Phone,
-  Route
+  Route,
+  Timer
 } from "lucide-react";
 import MenuCategory from "../components/MenuCategory.jsx";
 import MenuNav from "../components/MenuNav.jsx";
@@ -23,6 +24,7 @@ import { formatCurrency } from "../utils/format.js";
 import { formatDistanceKm } from "../utils/geo.js";
 import { barDetails as t } from "../texts/bar.js";
 import { getPhoneDigits, getRouteLinks } from "../utils/barLinks.js";
+import { formatMinutesLeft, getPromotionMinutesLeft } from "../utils/promotionTime.js";
 
 function formatEventDate(value) {
   return new Intl.DateTimeFormat("pt-BR", {
@@ -51,6 +53,10 @@ export default function BarDetails({
     ? formatDistanceKm(bar.distanceKm)
     : null;
   const routeLinks = getRouteLinks(bar);
+  const now = new Date();
+  // "Acaba em 1h20" só com o bar aberto.
+  const promoTimeLeft = (promotion) =>
+    bar.isOpen ? formatMinutesLeft(getPromotionMinutesLeft(promotion, now)) : "";
   const menuCategories = Object.entries(bar.menu ?? {})
     .filter(([, items]) => items.length > 0)
     .map(([category]) => category);
@@ -193,6 +199,12 @@ export default function BarDetails({
                   <span>
                     <strong>{promotion.title}</strong>
                     {promotion.description && <small>{promotion.description}</small>}
+                    {promoTimeLeft(promotion) && (
+                      <b className="promo-countdown">
+                        <Timer size={13} aria-hidden="true" />
+                        {t.endsIn(promoTimeLeft(promotion))}
+                      </b>
+                    )}
                   </span>
                 </div>
               ))}
@@ -201,7 +213,15 @@ export default function BarDetails({
             bar.promotion && (
               <div className="promo-box">
                 <BadgePercent size={20} aria-hidden="true" />
-                <span>{bar.promotion}</span>
+                <span>
+                  {bar.promotion}
+                  {promoTimeLeft({ title: bar.promotion }) && (
+                    <b className="promo-countdown">
+                      <Timer size={13} aria-hidden="true" />
+                      {t.endsIn(promoTimeLeft({ title: bar.promotion }))}
+                    </b>
+                  )}
+                </span>
               </div>
             )
           )}

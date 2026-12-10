@@ -1,10 +1,6 @@
 import { BadgePercent, Music } from "lucide-react";
+import { formatMinutesLeft, getBarPromotions, getPromotionMinutesLeft } from "../utils/promotionTime.js";
 import { today as t } from "../texts/app.js";
-
-function getBarPromotions(bar) {
-  if (bar.promotions?.length) return bar.promotions;
-  return bar.promotion ? [{ id: "promo", title: bar.promotion, description: "" }] : [];
-}
 
 const LIMIT = 10;
 
@@ -44,16 +40,17 @@ function buildTodayItems(bars, now) {
     // Promoção só conta com o bar aberto (ou seja, dá para aproveitar agora).
     if (!bar.isOpen) return;
     getBarPromotions(bar).slice(0, 1).forEach((promotion) => {
+      const minutesLeft = getPromotionMinutesLeft(promotion, now);
       items.push({
         key: `${bar.id}-p-${promotion.id}`,
         bar,
         kind: "promo",
         image: promotion.imageUrl || bar.image,
         title: promotion.title,
-        label: t.promotion,
-        isUrgent: false,
-        // Promoções depois dos shows.
-        sortValue: Number.MAX_SAFE_INTEGER - 1
+        label: minutesLeft ? t.endsIn(formatMinutesLeft(minutesLeft)) : t.promotion,
+        isUrgent: Boolean(minutesLeft),
+        // Promoção que acaba logo vem primeiro; as outras depois dos shows.
+        sortValue: minutesLeft ? minutesLeft : Number.MAX_SAFE_INTEGER - 1
       });
     });
   });

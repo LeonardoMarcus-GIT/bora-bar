@@ -27,6 +27,7 @@ import { findMenuMatches, parseSearchQuery, textMatchesQuery } from "./utils/sea
 import { home as t, nearby as nearbyText } from "./texts/app.js";
 import { transitionRoute } from "./utils/viewTransition.js";
 import { CRAVINGS, getCraving } from "./utils/cravings.js";
+import { getBarPromotions, getPromotionMinutesLeft } from "./utils/promotionTime.js";
 import { clearRecentSearches, readRecentSearches, saveRecentSearch } from "./utils/recentSearches.js";
 
 // Sugestões de "Mais procurados" (só aparecem as que algum bar tem no cardápio).
@@ -298,6 +299,10 @@ export default function App() {
           openStatusDetail: openStatus.detail,
           isClosingSoon: openStatus.isClosingSoon,
           distanceKm: calculatedDistanceKm ?? bar.distanceKm,
+          // Minutos para a promoção principal acabar ("Acaba em 1h20"), ou null.
+          promoMinutesLeft: openStatus.isOpen
+            ? getPromotionMinutesLeft(getBarPromotions(bar)[0], now)
+            : null,
           hasCoordinates:
             Number.isFinite(bar.latitude) && Number.isFinite(bar.longitude),
           hasRealDistance: Number.isFinite(calculatedDistanceKm)

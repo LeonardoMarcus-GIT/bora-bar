@@ -5,11 +5,7 @@ import { Beer, Clock3, Martini, Music, UtensilsCrossed } from "lucide-react";
 import { normalizeText } from "./format.js";
 import { findMenuMatches, parseSearchQuery } from "./search.js";
 import { barMatchesVibe } from "./vibes.js";
-
-function getBarPromotions(bar) {
-  if (bar.promotions?.length) return bar.promotions;
-  return bar.promotion ? [{ id: "promo", title: bar.promotion, description: "" }] : [];
-}
+import { getBarPromotions } from "./promotionTime.js";
 
 const SNACK_CATEGORY = /^(porc|petisc|tira|entrada|aperitiv|salgad)/;
 const SNACK_ITEM = /\b(porcao|petisco|isca|bolinho|pastel|pasteis|batata|frita|mandioca|aipim|dadinho|torresmo|calabresa|frango a passarinho|coxinha|tabua|caldo)/;
