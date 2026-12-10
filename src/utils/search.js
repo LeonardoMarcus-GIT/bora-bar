@@ -8,16 +8,29 @@ const STOPWORDS = new Set([
   "em", "no", "na", "nos", "nas", "um", "uma", "para", "pra", "pro", "ao"
 ]);
 
+// Grafias diferentes da mesma coisa: "chope" acha "Chopp", "drinque" acha "Drink".
+const SPELLINGS = {
+  chopp: "chope",
+  choppe: "chope",
+  chopps: "chopes",
+  drinque: "drink",
+  drinques: "drinks",
+  uisque: "whisky",
+  wisky: "whisky",
+  whiskey: "whisky"
+};
+
 function splitWords(text) {
   return normalizeText(text ?? "")
     .split(/[^a-z0-9]+/)
-    .filter(Boolean);
+    .filter(Boolean)
+    .map((word) => SPELLINGS[word] ?? word);
 }
 
 // Palavras genéricas de cardápio: se vierem junto de algo mais específico, não
 // são exigidas ("porção de peixe" acha "Isca de peixe"; "um drink, martini" acha "Martini").
 const GENERIC_WORDS = new Set([
-  "porcao", "prato", "petisco", "drink", "drinque", "dose", "copo", "garrafa",
+  "porcao", "prato", "petisco", "drink", "dose", "copo", "garrafa",
   "bebida", "comida", "lanche", "quero", "tomar", "comer", "beber"
 ]);
 
