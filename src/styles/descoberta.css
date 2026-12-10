@@ -138,33 +138,75 @@
 /* ---------- Hoje em <cidade> ---------- */
 .today-strip .home-section-title { margin-top: 22px; }
 
-.today-track {
-  display: grid;
-  grid-auto-columns: clamp(220px, 68vw, 300px);
-  grid-auto-flow: column;
-  gap: 10px;
-  margin: 0 -18px;
-  padding: 0 18px 4px;
-  overflow-x: auto;
-  scroll-padding: 18px;
-  scroll-snap-type: x mandatory;
-  scrollbar-width: none;
+/* Baralho: o cartão da frente ocupa a largura menos a "pilha" que aparece à direita. */
+.today-deck {
+  position: relative;
+  aspect-ratio: 16 / 9.4;
+  width: calc(100% - 46px);
+  max-width: 420px;
+  margin-bottom: 4px;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.today-track::-webkit-scrollbar { display: none; }
+.today-deck.is-single { width: 100%; }
 
 .today-card {
-  position: relative;
+  position: absolute;
+  inset: 0;
   overflow: hidden;
-  aspect-ratio: 16 / 10;
   padding: 0;
   border: 0;
-  border-radius: 18px;
+  border-radius: 20px;
   background: var(--card);
   color: var(--ink);
   text-align: left;
   cursor: pointer;
-  scroll-snap-align: start;
+  transform-origin: 50% 60%;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+  transition: transform 0.42s cubic-bezier(0.22, 0.9, 0.25, 1), opacity 0.42s ease;
+  will-change: transform;
+  backface-visibility: hidden;
+}
+
+.today-deck.is-dragging .today-card { transition: none; cursor: grabbing; }
+.today-card:focus-visible { outline: 2px solid var(--coral); outline-offset: 3px; }
+
+/* Os de trás ficam um pouco mais escuros, para o da frente se destacar. */
+.today-card::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  background: #000;
+  opacity: var(--dim, 0);
+  pointer-events: none;
+  transition: opacity 0.42s ease;
+}
+
+.today-dots {
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+  width: calc(100% - 46px);
+  max-width: 420px;
+  margin-top: 16px;
+}
+
+.today-dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+  transition: width 0.3s ease, background 0.3s ease;
+}
+
+.today-dots i.is-active { width: 18px; background: var(--coral); }
+
+@media (prefers-reduced-motion: reduce) {
+  .today-card, .today-card::before, .today-dots i { transition: none; }
 }
 
 .today-card img {
@@ -502,7 +544,7 @@
   .craving-chip { padding: 0 12px; font-size: 0.8rem; }
   .view-toggle button { padding: 0 9px; }
   .home-page .location-summary { font-size: 0.76rem; }
-  .today-track { grid-auto-columns: 76vw; }
+  .today-deck, .today-dots { width: calc(100% - 40px); }
 }
 
 /* Etiquetas do cartão (item, promoção, contagem) usam também o espaço embaixo do

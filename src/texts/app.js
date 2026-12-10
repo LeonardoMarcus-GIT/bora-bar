@@ -72,7 +72,9 @@ export const today = {
   happeningNow: "Rolando agora",
   at: (time) => `Hoje · ${time}`,
   endsIn: (time) => `Acaba em ${time}`,
-  untilLate: "Hoje"
+  untilLate: "Hoje",
+  position: (current, total) => `${current} de ${total}`,
+  swipeHint: "Arraste para o lado para ver o próximo"
 };
 
 // Mapa com os bares (components/BarMap.jsx).

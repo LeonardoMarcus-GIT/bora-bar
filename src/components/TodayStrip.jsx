@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import { BadgePercent, Music } from "lucide-react";
 import { formatMinutesLeft, getBarPromotions, getPromotionMinutesLeft } from "../utils/promotionTime.js";
 import { today as t } from "../texts/app.js";
@@ -60,22 +61,184 @@ function buildTodayItems(bars, now) {
     .slice(0, LIMIT);
 }
 
-// Carrossel "Hoje em Volta Redonda" na tela inicial.
+// Quantos cartões aparecem empilhados atrás do da frente.
+const STACK_DEPTH = 3;
+// Arrastar mais que isso (fração da largura) ou rápido passa para o próximo.
+const SWIPE_FRACTION = 0.2;
+const SWIPE_VELOCITY = 0.45; // px por ms
+const DRAG_START = 6; // px antes de decidir se é arraste ou toque
+
+// Posição de cada cartão no baralho. f = 0 é o da frente; f > 0 estão atrás
+// (deslocados para a direita, menores e levemente girados); f < 0 saiu pela esquerda.
+function getCardStyle(f) {
+  if (f > STACK_DEPTH + 0.5 || f < -1.5) {
+    return { visibility: "hidden", transform: `translateX(${f < 0 ? -120 : 0}%)`, zIndex: 0 };
+  }
+  if (f <= 0) {
+    return {
+      transform: `translateX(${f * 115}%) rotate(${f * 8}deg)`,
+      // Fica inteiro enquanto sai e só some no fim, sem ficar transparente por cima do próximo.
+      opacity: f > -0.6 ? 1 : Math.max(0, (1 + f) / 0.4),
+      zIndex: 60
+    };
+  }
+  const depth = Math.min(f, STACK_DEPTH);
+  return {
+    transform: `translateX(${depth * 17}px) rotate(${depth * 2.5}deg) scale(${1 - depth * 0.08})`,
+    zIndex: 50 - Math.round(f * 10),
+    "--dim": Math.min(depth * 0.22, 0.6)
+  };
+}
+
+// Carrossel "Hoje em Volta Redonda" na tela inicial: baralho de cartões.
+// Passar o dedo para a esquerda tira o da frente e traz o próximo; para a direita volta.
 export default function TodayStrip({ bars, city, now, onSelectBar }) {
   const items = buildTodayItems(bars, now);
-  if (!items.length) return null;
+  const [index, setIndex] = useState(0);
+  const [dragX, setDragX] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
+  const deckRef = useRef(null);
+  const gesture = useRef(null);
+  const suppressClick = useRef(false);
+
+  const total = items.length;
+  const current = Math.min(index, Math.max(total - 1, 0));
+
+  // A lista muda com busca e filtros: não deixar o índice apontar para fora.
+  useEffect(() => {
+    if (index > total - 1) setIndex(Math.max(total - 1, 0));
+  }, [index, total]);
+
+  if (!total) return null;
+
+  const width = deckRef.current?.offsetWidth || 300;
+
+  function go(step) {
+    setIndex((value) => Math.min(Math.max(value + step, 0), total - 1));
+  }
+
+  function handlePointerDown(event) {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    gesture.current = {
+      id: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      lastX: event.clientX,
+      lastTime: event.timeStamp,
+      velocity: 0,
+      mode: "pending"
+    };
+    suppressClick.current = false;
+  }
+
+  function handlePointerMove(event) {
+    const g = gesture.current;
+    if (!g || g.id !== event.pointerId || g.mode === "scroll") return;
+    const dx = event.clientX - g.startX;
+    const dy = event.clientY - g.startY;
+
+    if (g.mode === "pending") {
+      if (Math.abs(dx) < DRAG_START && Math.abs(dy) < DRAG_START) return;
+      // Movimento mais vertical: é rolagem da página, não do baralho.
+      if (Math.abs(dy) > Math.abs(dx)) {
+        g.mode = "scroll";
+        return;
+      }
+      g.mode = "drag";
+      suppressClick.current = true;
+      setIsDragging(true);
+      try {
+        deckRef.current?.setPointerCapture(event.pointerId);
+      } catch {
+        // sem captura o arraste continua funcionando dentro do baralho
+      }
+    }
+
+    const elapsed = event.timeStamp - g.lastTime;
+    if (elapsed > 0) g.velocity = (event.clientX - g.lastX) / elapsed;
+    g.lastX = event.clientX;
+    g.lastTime = event.timeStamp;
+
+    // Nas pontas (primeiro/último) o cartão resiste, como um elástico.
+    const atEdge = (dx > 0 && current === 0) || (dx < 0 && current === total - 1);
+    setDragX(atEdge ? dx * 0.25 : dx);
+  }
+
+  function handlePointerEnd(event) {
+    const g = gesture.current;
+    gesture.current = null;
+    if (!g || g.id !== event.pointerId || g.mode !== "drag") return;
+
+    const dx = event.clientX - g.startX;
+    const passed = Math.abs(dx) > width * SWIPE_FRACTION || Math.abs(g.velocity) > SWIPE_VELOCITY;
+    if (passed) go(dx < 0 ? 1 : -1);
+    setDragX(0);
+    setIsDragging(false);
+  }
+
+  function handleCardClick(item, offset, event) {
+    if (suppressClick.current) {
+      event.preventDefault();
+      suppressClick.current = false;
+      return;
+    }
+    // Tocar num cartão de trás traz ele para frente; no da frente abre o bar.
+    if (offset !== 0) {
+      setIndex((value) => Math.min(Math.max(value + offset, 0), total - 1));
+      return;
+    }
+    onSelectBar(item.bar);
+  }
+
+  function handleKeyDown(event) {
+    if (event.key === "ArrowRight") {
+      event.preventDefault();
+      go(1);
+    } else if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      go(-1);
+    }
+  }
+
+  const progress = dragX / width;
 
   return (
     <section className="today-strip" aria-label={t.title(city)}>
       <h2 className="home-section-title">
-        {t.title(city)} <span>{items.length}</span>
+        {t.title(city)} <span>{total}</span>
       </h2>
-      <div className="today-track">
-        {items.map((item) => {
+      <div
+        className={`today-deck${isDragging ? " is-dragging" : ""}${total === 1 ? " is-single" : ""}`}
+        ref={deckRef}
+        role="group"
+        aria-roledescription="carrossel"
+        aria-label={t.swipeHint}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerEnd}
+        onPointerCancel={handlePointerEnd}
+        onKeyDown={handleKeyDown}
+      >
+        {items.map((item, i) => {
           const Icon = item.kind === "show" ? Music : BadgePercent;
+          const offset = i - current;
+          const style = getCardStyle(offset + progress);
+          const isFront = offset === 0;
+          const isHidden = style.visibility === "hidden";
           return (
-            <button className="today-card" type="button" key={item.key} onClick={() => onSelectBar(item.bar)}>
-              <img src={item.image} alt="" loading="lazy" />
+            <button
+              className="today-card"
+              type="button"
+              key={item.key}
+              style={style}
+              tabIndex={isFront ? 0 : -1}
+              aria-hidden={isFront ? undefined : true}
+              aria-label={isFront ? undefined : item.title}
+              disabled={isHidden}
+              onClick={(event) => handleCardClick(item, offset, event)}
+              onDragStart={(event) => event.preventDefault()}
+            >
+              <img src={item.image} alt="" loading={i - current <= STACK_DEPTH ? "eager" : "lazy"} draggable="false" />
               <span className="today-card-text">
                 <em className={`today-card-when${item.isUrgent ? " is-urgent" : ""}`}>
                   <Icon size={12} aria-hidden="true" />
@@ -88,6 +251,14 @@ export default function TodayStrip({ bars, city, now, onSelectBar }) {
           );
         })}
       </div>
+      {total > 1 && (
+        <div className="today-dots" aria-live="polite">
+          <span className="sr-only">{t.position(current + 1, total)}</span>
+          {items.map((item, i) => (
+            <i key={item.key} className={i === current ? "is-active" : ""} aria-hidden="true" />
+          ))}
+        </div>
+      )}
     </section>
   );
 }
