@@ -10,8 +10,10 @@ export const header = {
   promotionsShortcut: "Promoções de hoje",
   searchPlaceholder: "Bar, bairro, comida ou bebida",
   searchAria: "Buscar por bar, bairro, cidade ou por comida e bebida do cardápio",
-  menuQueryLabel: (term) => `“${term}” no cardápio`,
-  menuQueryDetail: (count) => `Ver ${count === 1 ? "o bar que tem" : `os ${count} bares que têm`}`,
+  menuQueryDetail: (count) => `${count} ${count === 1 ? "bar" : "bares"} com isso no cardápio`,
+  menuQueryLabel: (term) => `Onde tem ${term}`,
+  menuQueryAction: "Ver",
+  priceFrom: "a partir de",
   locationLoading: "Buscando localização",
   locationRefresh: "Atualizar localização",
   locationUseGps: "Usar GPS em vez do endereço salvo",
@@ -106,9 +108,9 @@ export const status = {
 // Textos da tela inicial do app e da busca (App.jsx).
 export const home = {
   suggestionType: { bar: "Estabelecimento", item: "No cardápio", city: "Cidade", neighborhood: "Bairro" },
-  // Sugestão de comida/bebida na busca: "Tem em 3 bares · desde R$ 14,00".
-  itemDetail: (count, priceLabel) =>
-    `Tem em ${count} ${count === 1 ? "bar" : "bares"}${priceLabel ? ` · desde ${priceLabel}` : ""}`,
+  // Sugestão de comida/bebida na busca: embaixo do nome do item, onde tem.
+  itemInBar: (barName, neighborhood) => (neighborhood ? `${barName} · ${neighborhood}` : barName),
+  itemInBars: (count) => `Em ${count} bares`,
   barCount: (count) => `${count} ${count === 1 ? "bar" : "bares"}`,
   suggestionInCity: (typeLabel, city) => `${typeLabel} em ${city}`,
   summaryError: "Bares indisponíveis no momento",

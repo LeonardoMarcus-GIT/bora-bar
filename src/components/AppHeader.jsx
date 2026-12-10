@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { BadgePercent, LocateFixed, MapPin, MapPinned, Navigation, Search, Store, UtensilsCrossed } from "lucide-react";
+import { BadgePercent, ChevronRight, LocateFixed, MapPin, MapPinned, Navigation, Search, Store, UtensilsCrossed } from "lucide-react";
 import logoSrc from "../assets/bora-bar-icon.png";
 import { normalizeText } from "../utils/format.js";
 import { parseSearchQuery, textMatchesQuery } from "../utils/search.js";
@@ -54,7 +54,8 @@ export default function AppHeader({
             type: "menu-query",
             value: searchTerm.trim(),
             label: t.menuQueryLabel(searchTerm.trim()),
-            detail: t.menuQueryDetail(menuMatchCount)
+            detail: t.menuQueryDetail(menuMatchCount),
+            count: menuMatchCount
           }]
         : [];
 
@@ -133,7 +134,7 @@ export default function AppHeader({
           <div className="search-suggestions" id="search-suggestions" role="listbox">
             {visibleSuggestions.map((suggestion) => (
               <button
-                className="search-suggestion"
+                className={`search-suggestion${suggestion.type === "menu-query" ? " is-menu-query" : ""}`}
                 type="button"
                 key={`${suggestion.type}-${suggestion.value}`}
                 onMouseDown={(event) => event.preventDefault()}
@@ -153,13 +154,25 @@ export default function AppHeader({
                   <strong>{suggestion.label}</strong>
                   <small>{suggestion.detail}</small>
                 </span>
-                <em>
-                  {suggestion.type === "menu-query"
-                    ? null
-                    : Number.isFinite(suggestion.distanceKm)
-                    ? formatDistanceKm(suggestion.distanceKm)
-                    : suggestion.typeLabel}
-                </em>
+                {suggestion.type === "menu-query" ? (
+                  <em className="search-suggestion-action">
+                    {t.menuQueryAction}
+                    <ChevronRight size={15} aria-hidden="true" />
+                  </em>
+                ) : suggestion.type === "item" ? (
+                  // Item do cardápio: o preço à direita; em vários bares, o menor ("a partir de").
+                  <em className="search-suggestion-price">
+                    {suggestion.count > 1 && suggestion.priceLabel && <small>{t.priceFrom}</small>}
+                    {suggestion.priceLabel ||
+                      (Number.isFinite(suggestion.distanceKm) ? formatDistanceKm(suggestion.distanceKm) : "")}
+                  </em>
+                ) : (
+                  <em>
+                    {Number.isFinite(suggestion.distanceKm)
+                      ? formatDistanceKm(suggestion.distanceKm)
+                      : suggestion.typeLabel}
+                  </em>
+                )}
               </button>
             ))}
           </div>

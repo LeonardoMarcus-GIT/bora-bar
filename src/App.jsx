@@ -397,14 +397,15 @@ export default function App() {
         return {
           ...suggestion,
           typeLabel,
+          // Preço à direita na sugestão de item ("R$ 12,00" ou "a partir de R$ 8,90").
+          priceLabel: suggestion.minPrice > 0 ? formatCurrency(suggestion.minPrice) : "",
           detail:
             suggestion.type === "bar"
               ? `${suggestion.city} - ${suggestion.bar.neighborhood}`
               : suggestion.type === "item"
-              ? t.itemDetail(
-                  suggestion.count,
-                  suggestion.minPrice > 0 ? formatCurrency(suggestion.minPrice) : ""
-                )
+              ? suggestion.count === 1
+                ? t.itemInBar(suggestion.bar.name, suggestion.bar.neighborhood)
+                : t.itemInBars(suggestion.count)
               : suggestion.type === "city"
               ? `${typeLabel} • ${countLabel}`
               : `${t.suggestionInCity(typeLabel, suggestion.city)} • ${countLabel}`
