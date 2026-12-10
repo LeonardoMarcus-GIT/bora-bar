@@ -1,7 +1,7 @@
 import { BadgePercent, Heart, Music, Timer, UtensilsCrossed } from "lucide-react";
 import StatusBadge from "./StatusBadge.jsx";
 import { formatDistanceKm } from "../utils/geo.js";
-import { formatCurrency, formatEventWhen, getStartingPrice } from "../utils/format.js";
+import { formatCurrency, formatEventWhen } from "../utils/format.js";
 import { isNewBar } from "../utils/freshness.js";
 import { formatMinutesLeft } from "../utils/promotionTime.js";
 import { barCard as t } from "../texts/app.js";
@@ -9,10 +9,9 @@ import { barCard as t } from "../texts/app.js";
 // Cartão da lista: foto à esquerda, status, nome, distância/bairro/preço e,
 // em etiquetas, a promoção de hoje e o próximo evento. Na busca por comida/bebida,
 // a primeira etiqueta é o item encontrado no cardápio com o preço, ou, se houver
-// várias opções (tamanhos, sabores), "a partir de R$ 8,90"; o "desde R$" da linha
-// de cima some para não mostrar dois preços.
+// várias opções (tamanhos, sabores), "a partir de R$ 8,90". Fora da busca o cartão
+// não mostra preço solto ("desde R$ X" era o item mais barato de qualquer coisa e confundia).
 export default function BarCard({ bar, isFavorite, onSelect, onToggleFavorite }) {
-  const startingPrice = getStartingPrice(bar);
   const nextEvent = bar.events?.[0];
   const menuMatch = bar.menuMatches?.[0];
   const matchCount = bar.menuMatches?.length ?? 0;
@@ -21,8 +20,7 @@ export default function BarCard({ bar, isFavorite, onSelect, onToggleFavorite })
   const meta = [
     bar.hasCoordinates ? formatDistanceKm(bar.distanceKm) : null,
     bar.neighborhood || bar.city,
-    bar.priceLevel,
-    startingPrice && !menuMatch ? `${t.since} ${formatCurrency(startingPrice)}` : null
+    bar.priceLevel
   ]
     .filter(Boolean)
     .join(" · ");
