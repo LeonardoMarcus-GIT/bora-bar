@@ -513,3 +513,18 @@
 
 .bar-map-frame .bar-map .leaflet-control-attribution a { color: #c9c2ba; }
 .bar-map .leaflet-marker-icon:focus-visible { outline: 2px solid #fff; border-radius: 50%; }
+
+/* Placeholder longo da busca termina em "..." em vez de cortar a letra no meio. */
+.home-page .search-box input { text-overflow: ellipsis; }
+
+/* Telas bem estreitas (≈360 px): tudo um pouco mais compacto, sem quebrar linha. */
+@media (max-width: 380px) {
+  .craving-chip { padding: 0 12px; font-size: 0.8rem; }
+  .view-toggle button { padding: 0 9px; }
+  .home-page .location-summary { font-size: 0.76rem; }
+  .today-track { grid-auto-columns: 76vw; }
+}
+
+/* Etiquetas do cartão (item, promoção, contagem) usam também o espaço embaixo do
+   coração: em telas de 360 px cortavam o texto cedo demais. */
+.home-page .bar-card .bar-tag { max-width: calc(100% + 36px); margin-right: -36px; }
