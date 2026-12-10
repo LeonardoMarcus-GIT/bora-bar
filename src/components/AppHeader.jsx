@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
-import { BadgePercent, LocateFixed, MapPin, MapPinned, Navigation, Search, Store } from "lucide-react";
+import { BadgePercent, LocateFixed, MapPin, MapPinned, Navigation, Search, Store, UtensilsCrossed } from "lucide-react";
 import logoSrc from "../assets/bora-bar-icon.png";
 import { normalizeText } from "../utils/format.js";
+import { parseSearchQuery, textMatchesQuery } from "../utils/search.js";
 import { formatDistanceKm } from "../utils/geo.js";
 import { header as t } from "../texts/app.js";
 
@@ -16,6 +17,7 @@ export default function AppHeader({
   onSearchSelect,
   resultCount,
   searchSuggestions = [],
+  menuMatchCount = 0,
   summaryLabel,
   title,
   hasPromotions = false,
@@ -32,16 +34,32 @@ export default function AppHeader({
         : t.locationUse;
   const normalizedSearch = normalizeText(searchTerm.trim());
   const visibleSuggestions = useMemo(() => {
-    const matches = normalizedSearch
+    const terms = parseSearchQuery(searchTerm);
+    // Itens do cardápio só pelo nome do item; bar, bairro e cidade como antes.
+    const matches = terms.length
       ? searchSuggestions.filter((suggestion) =>
-          normalizeText(
-            `${suggestion.label} ${suggestion.detail ?? ""} ${suggestion.typeLabel ?? ""}`
-          ).includes(normalizedSearch)
+          textMatchesQuery(
+            suggestion.type === "item"
+              ? suggestion.label
+              : `${suggestion.label} ${suggestion.detail ?? ""} ${suggestion.typeLabel ?? ""}`,
+            terms
+          )
         )
       : searchSuggestions;
 
-    return matches.slice(0, 6);
-  }, [normalizedSearch, searchSuggestions]);
+    // Primeira opção: ver todos os bares que têm o que foi digitado no cardápio.
+    const menuQuery =
+      menuMatchCount > 0
+        ? [{
+            type: "menu-query",
+            value: searchTerm.trim(),
+            label: t.menuQueryLabel(searchTerm.trim()),
+            detail: t.menuQueryDetail(menuMatchCount)
+          }]
+        : [];
+
+    return [...menuQuery, ...matches].slice(0, 6);
+  }, [menuMatchCount, searchTerm, searchSuggestions]);
   const shouldShowSuggestions =
     isSuggestionsOpen && normalizedSearch.length >= 2 && visibleSuggestions.length > 0;
 
@@ -124,6 +142,10 @@ export default function AppHeader({
               >
                 {suggestion.type === "bar" ? (
                   <Store size={16} aria-hidden="true" />
+                ) : suggestion.type === "menu-query" ? (
+                  <Search size={16} aria-hidden="true" />
+                ) : suggestion.type === "item" ? (
+                  <UtensilsCrossed size={16} aria-hidden="true" />
                 ) : (
                   <MapPinned size={16} aria-hidden="true" />
                 )}
@@ -132,7 +154,9 @@ export default function AppHeader({
                   <small>{suggestion.detail}</small>
                 </span>
                 <em>
-                  {Number.isFinite(suggestion.distanceKm)
+                  {suggestion.type === "menu-query"
+                    ? null
+                    : Number.isFinite(suggestion.distanceKm)
                     ? formatDistanceKm(suggestion.distanceKm)
                     : suggestion.typeLabel}
                 </em>

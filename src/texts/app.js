@@ -8,8 +8,10 @@ export const header = {
   greeting: (hour) => (hour < 5 ? "Boa madrugada" : hour < 12 ? "Bom dia" : hour < 18 ? "Boa tarde" : "Boa noite"),
   title: "Qual vai ser hoje?",
   promotionsShortcut: "Promoções de hoje",
-  searchPlaceholder: "Bar, bairro ou cidade",
-  searchAria: "Buscar por nome do bar, cidade ou bairro",
+  searchPlaceholder: "Bar, bairro, comida ou bebida",
+  searchAria: "Buscar por bar, bairro, cidade ou por comida e bebida do cardápio",
+  menuQueryLabel: (term) => `“${term}” no cardápio`,
+  menuQueryDetail: (count) => `Ver ${count === 1 ? "o bar que tem" : `os ${count} bares que têm`}`,
   locationLoading: "Buscando localização",
   locationRefresh: "Atualizar localização",
   locationUseGps: "Usar GPS em vez do endereço salvo",
@@ -31,7 +33,7 @@ export const barList = {
   noFavoritesTitle: "Nenhum favorito ainda",
   noFavoritesCopy: "Toque no coração de um bar para salvar aqui.",
   noBarsTitle: "Nenhum bar encontrado",
-  noBarsCopy: "Tente outro bairro, cidade ou remova algum filtro.",
+  noBarsCopy: "Tente outro bairro, outra comida ou bebida, ou remova algum filtro.",
   noOpenTitle: "Nenhum bar aberto agora",
   noOpenCopy: "Tire o filtro Aberto agora para ver quem abre mais tarde."
 };
@@ -43,6 +45,8 @@ export const barCard = {
   openDetails: (name) => `Abrir detalhes de ${name}`,
   distanceUnavailable: "Distância indisponível",
   startingAt: "A partir de",
+  menuMatchAria: "Tem no cardápio",
+  moreMatches: (count) => `+${count}`,
   since: "desde"
 };
 
@@ -101,7 +105,10 @@ export const status = {
 
 // Textos da tela inicial do app e da busca (App.jsx).
 export const home = {
-  suggestionType: { bar: "Estabelecimento", city: "Cidade", neighborhood: "Bairro" },
+  suggestionType: { bar: "Estabelecimento", item: "No cardápio", city: "Cidade", neighborhood: "Bairro" },
+  // Sugestão de comida/bebida na busca: "Tem em 3 bares · desde R$ 14,00".
+  itemDetail: (count, priceLabel) =>
+    `Tem em ${count} ${count === 1 ? "bar" : "bares"}${priceLabel ? ` · desde ${priceLabel}` : ""}`,
   barCount: (count) => `${count} ${count === 1 ? "bar" : "bares"}`,
   suggestionInCity: (typeLabel, city) => `${typeLabel} em ${city}`,
   summaryError: "Bares indisponíveis no momento",
