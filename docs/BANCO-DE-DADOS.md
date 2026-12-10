@@ -72,7 +72,7 @@ Storage: bucket público **`bar-images`** (8 MB, JPG/PNG/WebP). Arquivos em
 
 ## Página avulsa e "aparece no guia"
 
-Todo estabelecimento tem a página `https://bora-bar.netlify.app/r/<id>` (sem a
+Todo estabelecimento tem a página `https://bora-bar-three.vercel.app/r/<id>` (sem a
 marca Bora Bar), para QR Code e link no Instagram. Com `is_listed = false` ele
 tem SÓ essa página e não aparece no app. Para entrar no guia:
 `update public.bars set is_listed = true where id = '<id>';`
