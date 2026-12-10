@@ -1,0 +1,50 @@
+/* Melhorias de descoberta (10/12/2026), separadas por bloco para dar para tirar
+   uma sem mexer nas outras: chips de vontade, buscas recentes/populares,
+   "Hoje em...", contagem regressiva, selos, compartilhar e mapa.
+   Pensado primeiro para celular (testado em 360 px e 390 px). */
+
+/* ---------- Chips de vontade (abaixo da busca) ---------- */
+.craving-strip {
+  display: flex;
+  gap: 8px;
+  margin: 12px -18px 0;
+  padding: 2px 18px 4px;
+  overflow-x: auto;
+  scroll-padding: 18px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.craving-strip::-webkit-scrollbar { display: none; }
+
+.craving-chip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid rgba(255, 113, 91, 0.35);
+  border-radius: 999px;
+  background: rgba(255, 113, 91, 0.1);
+  color: #ffd9d1;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+
+.craving-chip svg { flex: 0 0 auto; color: var(--coral); }
+.craving-chip:active { transform: scale(0.95); }
+
+.craving-chip.is-active {
+  border-color: var(--coral);
+  background: var(--coral);
+  color: #1b1b1b;
+}
+
+.craving-chip.is-active svg { color: #1b1b1b; }

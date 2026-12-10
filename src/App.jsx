@@ -25,6 +25,7 @@ import { formatCurrency, getStartingPrice, normalizeText } from "./utils/format.
 import { findMenuMatches, parseSearchQuery, textMatchesQuery } from "./utils/search.js";
 import { home as t, nearby as nearbyText } from "./texts/app.js";
 import { transitionRoute } from "./utils/viewTransition.js";
+import { CRAVINGS, getCraving } from "./utils/cravings.js";
 
 const FAVORITES_KEY = "bora-bar-favorites";
 const MAX_DISCOVERY_DISTANCE_KM = 20;
@@ -167,6 +168,7 @@ export default function App() {
   const [activeFilters, setActiveFilters] = useState([]);
   const [favoriteIds, setFavoriteIds] = useState(readFavoriteIds);
   const [showFavoritesOnly, setShowFavoritesOnly] = useState(false);
+  const [activeCravingId, setActiveCravingId] = useState("");
   const [profileLocation, setProfileLocation] = useState(null);
   // Relógio do app: recalcula "aberto agora" a cada minuto sem recarregar a página.
   const [now, setNow] = useState(() => new Date());
@@ -435,8 +437,16 @@ export default function App() {
 
     // Quem não bate pelo nome/bairro/cidade ainda entra se tiver o item no cardápio
     // (o cartão mostra o item e o preço).
+    const craving = getCraving(activeCravingId);
+
     let nextBars = barsWithDistance.map((bar) => {
-      if (!searchTerms.length) return bar;
+      // Chip de vontade: filtra e, se for comida/bebida, mostra o item com o preço.
+      const cravingMatch = craving ? craving.match(bar) : null;
+      if (!searchTerms.length) {
+        return cravingMatch
+          ? { ...bar, matchesCraving: cravingMatch.isMatch, menuMatches: cravingMatch.menuMatches }
+          : bar;
+      }
       const matchesPlace = textMatchesQuery(
         `${bar.name} ${bar.neighborhood} ${bar.city}`,
         searchTerms
@@ -444,11 +454,13 @@ export default function App() {
       return {
         ...bar,
         matchesPlace,
+        matchesCraving: cravingMatch ? cravingMatch.isMatch : true,
         menuMatches: matchesPlace ? [] : findMenuMatches(bar, searchTerms)
       };
     }).filter((bar) => {
       const matchesSearch =
         !searchTerms.length || bar.matchesPlace || bar.menuMatches.length > 0;
+      const matchesCraving = !craving || bar.matchesCraving;
       const matchesOpen = !activeFilters.includes("open") || bar.isOpen;
       const matchesPromo =
         !activeFilters.includes("promo") || Boolean(bar.promotion);
@@ -457,6 +469,7 @@ export default function App() {
         !showFavoritesOnly || favoriteIds.includes(bar.id);
       return (
         matchesSearch &&
+        matchesCraving &&
         matchesOpen &&
         matchesPromo &&
         matchesFavorite &&
@@ -473,10 +486,10 @@ export default function App() {
 
     if (!activeFilters.includes("cheap") && hasDistanceLocation) {
       nextBars = [...nextBars].sort((a, b) => a.distanceKm - b.distanceKm);
-    } else if (!activeFilters.includes("cheap") && searchTerms.length) {
+    } else if (!activeFilters.includes("cheap") && (searchTerms.length || craving)) {
       // Sem localização: primeiro quem bate pelo nome, depois quem tem o item mais barato.
       nextBars = [...nextBars].sort((a, b) => {
-        if (a.matchesPlace !== b.matchesPlace) return a.matchesPlace ? -1 : 1;
+        if (searchTerms.length && a.matchesPlace !== b.matchesPlace) return a.matchesPlace ? -1 : 1;
         return (a.menuMatches[0]?.price || Infinity) - (b.menuMatches[0]?.price || Infinity);
       });
     }
@@ -489,16 +502,28 @@ export default function App() {
     hasDistanceLocation,
     searchTerm,
     showFavoritesOnly,
-    activeVibeId
+    activeVibeId,
+    activeCravingId
   ]);
+
+  const discoverableBars = useMemo(
+    () => barsWithDistance.filter(isWithinDiscoveryRange),
+    [barsWithDistance]
+  );
+
+  // Só mostra o chip de vontade que tem pelo menos um bar.
+  const cravingItems = useMemo(
+    () => CRAVINGS.filter((craving) => discoverableBars.some((bar) => craving.match(bar).isMatch)),
+    [discoverableBars]
+  );
 
   // Quantos bares aparecem por causa de um item do cardápio (para a sugestão da busca).
   const menuMatchCount = visibleBars.filter((bar) => bar.menuMatches?.length).length;
 
-  // Stories e "Perto de você" só aparecem na lista geral, sem busca nem favoritos.
-  const isBrowsingAll = !searchTerm.trim() && !showFavoritesOnly;
   const showStories = isBrowsingAll && !activeVibe && !isLoadingBars && !barsLoadError;
   const showNearby = isBrowsingAll && !activeVibe && visibleBars.length > 3;
+  // Stories, "Hoje em..." e "Perto de você" só aparecem na lista geral, sem busca, chip nem favoritos.
+  const isBrowsingAll = !searchTerm.trim() && !showFavoritesOnly && !activeCravingId;
 
   function toggleFavorite(barId) {
     if (!favoriteIds.includes(barId)) {
@@ -510,6 +535,11 @@ export default function App() {
         ? currentIds.filter((id) => id !== barId)
         : [...currentIds, barId]
     );
+  }
+
+  function toggleCraving(cravingId) {
+    setActiveCravingId((currentId) => (currentId === cravingId ? "" : cravingId));
+    setShowFavoritesOnly(false);
   }
 
   function toggleFilter(filterId) {
@@ -552,6 +582,7 @@ export default function App() {
     window.location.hash = "app";
     setShowFavoritesOnly(false);
     setActiveFilters([]);
+    setActiveCravingId("");
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -854,6 +885,9 @@ export default function App() {
           onRequestLocation={requestLocation}
           onSearchChange={setSearchTerm}
           onSearchSelect={selectSearchSuggestion}
+          cravingItems={cravingItems}
+          activeCravingId={activeCravingId}
+          onToggleCraving={toggleCraving}
         />
         {showStories && <BarStories bars={visibleBars} onSelectBar={selectBar} />}
         <FilterBar activeFilters={activeFilters} onToggleFilter={toggleFilter} />

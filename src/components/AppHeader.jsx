@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { BadgePercent, ChevronRight, LocateFixed, MapPin, MapPinned, Navigation, Search, Store, UtensilsCrossed } from "lucide-react";
+import CravingChips from "./CravingChips.jsx";
 import logoSrc from "../assets/bora-bar-icon.png";
 import { normalizeText } from "../utils/format.js";
 import { parseSearchQuery, textMatchesQuery } from "../utils/search.js";
@@ -21,7 +22,10 @@ export default function AppHeader({
   summaryLabel,
   title,
   hasPromotions = false,
-  onPromotions
+  onPromotions,
+  cravingItems = [],
+  activeCravingId = "",
+  onToggleCraving,
 }) {
   const [isSuggestionsOpen, setIsSuggestionsOpen] = useState(false);
   const isLoadingLocation = locationStatus === "loading";
@@ -186,6 +190,8 @@ export default function AppHeader({
           </div>
         )}
       </div>
+
+      <CravingChips items={cravingItems} activeId={activeCravingId} onToggle={onToggleCraving} />
 
       <div className="location-summary" aria-live="polite">
         <MapPin size={18} aria-hidden="true" />

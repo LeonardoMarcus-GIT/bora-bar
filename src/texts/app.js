@@ -20,6 +20,8 @@ export const header = {
   locationUseGps: "Usar GPS em vez do endereço salvo",
   locationUse: "Usar minha localização",
   loadingBars: "Carregando bares",
+  // Chips de vontade abaixo da busca (utils/cravings.js).
+  cravingsAria: "Atalhos do que você está com vontade",
   barsFound: (count) => `${count} ${count === 1 ? "bar encontrado" : "bares encontrados"}`
 };
 
