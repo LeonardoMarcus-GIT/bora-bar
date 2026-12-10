@@ -152,7 +152,15 @@ export default function AppHeader({
                 )}
                 <span>
                   <strong>{suggestion.label}</strong>
-                  <small>{suggestion.detail}</small>
+                  {suggestion.type === "menu-query" ? (
+                    // Número de bares em destaque coral: "5 bares com isso no cardápio".
+                    <small>
+                      <b className="search-suggestion-count">{suggestion.count}</b>
+                      {t.menuQueryDetail(suggestion.count)}
+                    </small>
+                  ) : (
+                    <small>{suggestion.detail}</small>
+                  )}
                 </span>
                 {suggestion.type === "menu-query" ? (
                   <em className="search-suggestion-action">

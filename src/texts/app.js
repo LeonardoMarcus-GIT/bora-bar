@@ -10,8 +10,9 @@ export const header = {
   promotionsShortcut: "Promoções de hoje",
   searchPlaceholder: "Bar, bairro, comida ou bebida",
   searchAria: "Buscar por bar, bairro, cidade ou por comida e bebida do cardápio",
-  menuQueryDetail: (count) => `${count} ${count === 1 ? "bar" : "bares"} com isso no cardápio`,
   menuQueryLabel: (term) => `Onde tem ${term}`,
+  // Vem logo depois do número em coral: "5" + " bares com isso no cardápio".
+  menuQueryDetail: (count) => (count === 1 ? " bar com isso no cardápio" : " bares com isso no cardápio"),
   menuQueryAction: "Ver",
   priceFrom: "a partir de",
   locationLoading: "Buscando localização",

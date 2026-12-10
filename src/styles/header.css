@@ -239,6 +239,13 @@
   color: rgba(255, 224, 216, 0.82);
 }
 
+.search-suggestion-count {
+  margin-right: 0.12em;
+  color: var(--coral);
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+
 .search-suggestion-action {
   display: flex;
   align-items: center;
