@@ -221,3 +221,44 @@
   font-size: 0.76rem;
   font-weight: 800;
 }
+
+/* ---------- Compartilhar ---------- */
+.details-share {
+  position: absolute;
+  z-index: 2;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 50%;
+  background: rgba(20, 20, 20, 0.6);
+  color: #fff;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.details-share:active { transform: scale(0.94); }
+
+.menu-item { align-items: center; }
+.menu-item > span { flex: 1 1 auto; }
+
+.menu-item-share {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: -6px -6px -6px -8px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.menu-item-share:hover,
+.menu-item-share:focus-visible { background: rgba(255, 113, 91, 0.12); color: var(--coral); }

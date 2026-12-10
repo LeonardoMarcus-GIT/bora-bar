@@ -39,7 +39,18 @@ export const barDetails = {
   itemCount: (count) => `${count} ${count === 1 ? "item" : "itens"}`,
   eventsTitle: "Próximos eventos",
   entry: "Entrada:",
+  share: "Compartilhar",
+  shareBar: (name) => `Compartilhar ${name}`,
+  shareItem: (name) => `Compartilhar ${name}`,
   endsIn: (time) => `Acaba em ${time}`
+};
+
+// Mensagem de compartilhar (utils/share.js).
+export const share = {
+  barText: (name) => `Bora no ${name}?`,
+  barTextPromo: (name, promotion) => `Bora no ${name}? ${promotion}`,
+  itemText: (name, item, price) => `Bora no ${name}? ${item} a ${price}`,
+  itemTextNoPrice: (name, item) => `Bora no ${name}? Tem ${item}`
 };
 
 export const reviews = {

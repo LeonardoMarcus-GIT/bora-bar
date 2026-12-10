@@ -10,6 +10,7 @@ import {
   Navigation,
   Phone,
   Route,
+  Share2,
   Timer
 } from "lucide-react";
 import MenuCategory from "../components/MenuCategory.jsx";
@@ -25,6 +26,7 @@ import { formatDistanceKm } from "../utils/geo.js";
 import { barDetails as t } from "../texts/bar.js";
 import { getPhoneDigits, getRouteLinks } from "../utils/barLinks.js";
 import { formatMinutesLeft, getPromotionMinutesLeft } from "../utils/promotionTime.js";
+import { shareBar } from "../utils/share.js";
 
 function formatEventDate(value) {
   return new Intl.DateTimeFormat("pt-BR", {
@@ -93,6 +95,15 @@ export default function BarDetails({
 
       <section className="details-hero">
         <img src={bar.image} alt={t.heroAlt(bar.name)} />
+        <button
+          className="details-share"
+          type="button"
+          onClick={() => shareBar(bar)}
+          aria-label={t.shareBar(bar.name)}
+          title={t.share}
+        >
+          <Share2 size={18} aria-hidden="true" />
+        </button>
         <div className="details-hero-overlay">
           <h1>{bar.name}</h1>
           <p>
@@ -285,7 +296,12 @@ export default function BarDetails({
           {Object.entries(bar.menu)
             .filter(([, items]) => items.length > 0)
             .map(([category, items]) => (
-              <MenuCategory key={category} name={category} items={items} />
+              <MenuCategory
+                key={category}
+                name={category}
+                items={items}
+                onShareItem={(item) => shareBar(bar, item)}
+              />
             ))}
         </div>
       </section>
