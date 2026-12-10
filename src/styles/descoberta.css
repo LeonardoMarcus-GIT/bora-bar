@@ -101,3 +101,95 @@
 }
 
 .search-popular svg { color: var(--coral); }
+
+/* ---------- Hoje em <cidade> ---------- */
+.today-strip .home-section-title { margin-top: 22px; }
+
+.today-track {
+  display: grid;
+  grid-auto-columns: clamp(220px, 68vw, 300px);
+  grid-auto-flow: column;
+  gap: 10px;
+  margin: 0 -18px;
+  padding: 0 18px 4px;
+  overflow-x: auto;
+  scroll-padding: 18px;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.today-track::-webkit-scrollbar { display: none; }
+
+.today-card {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  background: var(--card);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  scroll-snap-align: start;
+}
+
+.today-card img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.today-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(rgba(0, 0, 0, 0.15), transparent 30%, rgba(0, 0, 0, 0.9));
+}
+
+.today-card-text {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 2px;
+  padding: 12px;
+}
+
+.today-card-when {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: calc(100% - 20px);
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(20, 20, 20, 0.72);
+  color: var(--ink);
+  font-size: 0.72rem;
+  font-style: normal;
+  font-weight: 800;
+  white-space: nowrap;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.today-card-when svg { flex: 0 0 auto; color: var(--coral); }
+.today-card-when.is-urgent { background: var(--coral); color: #1a0d0a; }
+.today-card-when.is-urgent svg { color: inherit; }
+
+.today-card-text strong,
+.today-card-text small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.today-card-text strong { font-size: 1.02rem; line-height: 1.2; letter-spacing: -0.02em; }
+.today-card-text small { color: #ddd6ce; font-size: 0.76rem; }

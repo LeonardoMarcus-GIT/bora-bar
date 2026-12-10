@@ -10,6 +10,7 @@ import FilterBar from "./components/FilterBar.jsx";
 import ForBusinessPage from "./pages/ForBusinessPage.jsx";
 import LandingPage from "./pages/LandingPage.jsx";
 import NearbyStrip from "./components/NearbyStrip.jsx";
+import TodayStrip from "./components/TodayStrip.jsx";
 import PasswordResetPage from "./pages/PasswordResetPage.jsx";
 import ProfilePage from "./pages/ProfilePage.jsx";
 import PromotionsPage from "./pages/PromotionsPage.jsx";
@@ -531,6 +532,15 @@ export default function App() {
     [discoverableBars]
   );
 
+  // Cidade de "Hoje em <cidade>": a que mais aparece entre os bares.
+  const mainCity = useMemo(() => {
+    const counts = new Map();
+    discoverableBars.forEach((bar) => {
+      if (bar.city) counts.set(bar.city, (counts.get(bar.city) ?? 0) + 1);
+    });
+    return [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "";
+  }, [discoverableBars]);
+
   // Quantos bares aparecem por causa de um item do cardápio (para a sugestão da busca).
   const menuMatchCount = visibleBars.filter((bar) => bar.menuMatches?.length).length;
 
@@ -538,6 +548,7 @@ export default function App() {
   const showNearby = isBrowsingAll && !activeVibe && visibleBars.length > 3;
   // Stories, "Hoje em..." e "Perto de você" só aparecem na lista geral, sem busca, chip nem favoritos.
   const isBrowsingAll = !searchTerm.trim() && !showFavoritesOnly && !activeCravingId;
+  const showToday = isBrowsingAll && !activeVibe;
 
   function toggleFavorite(barId) {
     if (!favoriteIds.includes(barId)) {
@@ -955,6 +966,9 @@ export default function App() {
           </section>
         ) : (
           <>
+            {showToday && (
+              <TodayStrip bars={visibleBars} city={mainCity} now={now} onSelectBar={selectBar} />
+            )}
             {showNearby && (
               <NearbyStrip bars={visibleBars} hasLocation={hasDistanceLocation} onSelectBar={selectBar} />
             )}

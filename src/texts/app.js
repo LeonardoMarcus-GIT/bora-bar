@@ -59,6 +59,17 @@ export const barCard = {
   since: "desde"
 };
 
+// "Hoje em <cidade>" (components/TodayStrip.jsx).
+export const today = {
+  title: (city) => (city ? `Hoje em ${city}` : "Hoje por aqui"),
+  show: "Show",
+  promotion: "Promoção",
+  happeningNow: "Rolando agora",
+  at: (time) => `Hoje · ${time}`,
+  endsIn: (time) => `Acaba em ${time}`,
+  untilLate: "Hoje"
+};
+
 // Stories de "Hoje nos bares" (components/BarStories.jsx).
 export const stories = {
   ariaLabel: "Hoje nos bares",
