@@ -73,3 +73,26 @@
   content: "";
   transform: translateX(-50%);
 }
+
+/* Tela grande (computador/tablet deitado): o menu vira uma barra de rodapé de ponta a ponta,
+   com os ícones no centro. Antes era uma caixa de 560 px solta no meio da tela, por cima dos cartões. */
+@media (min-width: 760px) {
+  .bottom-nav,
+  #root > .bottom-nav {
+    left: 0;
+    right: 0;
+    width: auto;
+    justify-content: center;
+    gap: clamp(24px, 5vw, 64px);
+    height: calc(60px + env(safe-area-inset-bottom, 0px));
+    padding: 4px 24px env(safe-area-inset-bottom, 0px);
+    background: rgba(22, 22, 22, 0.96);
+    box-shadow: 0 -12px 28px rgba(0, 0, 0, 0.35);
+    transform: none;
+  }
+
+  .bottom-nav button,
+  .bottom-nav a {
+    flex: 0 0 56px;
+  }
+}
