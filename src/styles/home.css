@@ -320,7 +320,8 @@
 .bar-tag-event { background: rgba(66, 184, 115, 0.13); color: #6fd39a; }
 /* Item do cardápio encontrado na busca ("Caipirinha de limão · R$ 18,00"). */
 .bar-tag-menu { background: rgba(255, 255, 255, 0.1); color: var(--ink); }
-.bar-tag-menu em { flex: 0 0 auto; font-style: normal; opacity: 0.6; }
+.bar-tag-menu strong { flex: 0 0 auto; color: var(--coral); white-space: nowrap; }
+.bar-tag-menu em { flex: 0 0 auto; font-style: normal; font-weight: 600; opacity: 0.65; }
 
 .home-page .favorite-toggle {
   top: 10px;

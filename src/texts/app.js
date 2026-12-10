@@ -49,7 +49,7 @@ export const barCard = {
   distanceUnavailable: "Distância indisponível",
   startingAt: "A partir de",
   menuMatchAria: "Tem no cardápio",
-  moreMatches: (count) => `+${count}`,
+  priceFrom: "a partir de",
   since: "desde"
 };
 

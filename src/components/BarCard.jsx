@@ -6,17 +6,19 @@ import { barCard as t } from "../texts/app.js";
 
 // Cartão da lista: foto à esquerda, status, nome, distância/bairro/preço e,
 // em etiquetas, a promoção de hoje e o próximo evento. Na busca por comida/bebida,
-// a primeira etiqueta é o item encontrado no cardápio, com o preço.
+// a primeira etiqueta é o item encontrado no cardápio com o preço, ou, se houver
+// várias opções (tamanhos, sabores), "a partir de R$ 8,90"; o "desde R$" da linha
+// de cima some para não mostrar dois preços.
 export default function BarCard({ bar, isFavorite, onSelect, onToggleFavorite }) {
   const startingPrice = getStartingPrice(bar);
   const nextEvent = bar.events?.[0];
   const menuMatch = bar.menuMatches?.[0];
-  const extraMatches = (bar.menuMatches?.length ?? 0) - 1;
+  const matchCount = bar.menuMatches?.length ?? 0;
   const meta = [
     bar.hasCoordinates ? formatDistanceKm(bar.distanceKm) : null,
     bar.neighborhood || bar.city,
     bar.priceLevel,
-    startingPrice ? `${t.since} ${formatCurrency(startingPrice)}` : null
+    startingPrice && !menuMatch ? `${t.since} ${formatCurrency(startingPrice)}` : null
   ]
     .filter(Boolean)
     .join(" · ");
@@ -53,11 +55,18 @@ export default function BarCard({ bar, isFavorite, onSelect, onToggleFavorite })
           {menuMatch && (
             <p className="bar-tag bar-tag-menu" aria-label={`${t.menuMatchAria}: ${menuMatch.name}`}>
               <UtensilsCrossed size={13} aria-hidden="true" />
-              <span>
-                {menuMatch.name}
-                {menuMatch.price > 0 ? ` · ${formatCurrency(menuMatch.price)}` : ""}
-              </span>
-              {extraMatches > 0 && <em>{t.moreMatches(extraMatches)}</em>}
+              {/* Um item: nome e preço. Vários (chope 300 ml, 600 ml...): "a partir de" o menor preço. */}
+              {matchCount > 1 && menuMatch.price > 0 ? (
+                <>
+                  <em>{t.priceFrom}</em>
+                  <strong>{formatCurrency(menuMatch.price)}</strong>
+                </>
+              ) : (
+                <>
+                  <span>{menuMatch.name}</span>
+                  {menuMatch.price > 0 && <strong>{formatCurrency(menuMatch.price)}</strong>}
+                </>
+              )}
             </p>
           )}
           {bar.promotion && (
