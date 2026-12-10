@@ -286,6 +286,15 @@
   backdrop-filter: none;
 }
 
+/* Sem o fundo do selo, a cor do texto precisa contrastar com o cartão escuro
+   (antes "Aberto" ficava preto sobre cinza, quase invisível). */
+.home-page .bar-card .status-badge.open,
+.promo-card .status-badge.open { color: var(--coral); }
+.home-page .bar-card .status-badge.closing-soon,
+.promo-card .status-badge.closing-soon { color: #ffc2b5; }
+.home-page .bar-card .status-badge.closed,
+.promo-card .status-badge.closed { color: #ddd6ce; }
+
 .home-page .bar-card h2 {
   margin: 4px 0 2px;
   font-size: 1.12rem;
