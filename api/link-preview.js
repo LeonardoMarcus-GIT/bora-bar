@@ -72,7 +72,11 @@ async function fetchIndexHtml(origin) {
     });
     const type = response.headers.get("content-type") ?? "";
     if (response.ok && type.includes("text/html")) {
-      return await response.text();
+      const html = await response.text();
+      // Em deploys de teste protegidos a Vercel devolve a tela de login dela.
+      if (html.includes('<div id="root">')) {
+        return html;
+      }
     }
   } catch {
     // segue para o HTML mínimo
