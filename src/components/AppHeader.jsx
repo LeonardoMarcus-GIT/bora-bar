@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { BadgePercent, ChevronRight, Clock3, LocateFixed, MapPin, MapPinned, Navigation, Search, Store, TrendingUp, UtensilsCrossed } from "lucide-react";
+import { BadgePercent, ChevronRight, Clock3, List, LocateFixed, Map as MapIcon, MapPin, MapPinned, Navigation, Search, Store, TrendingUp, UtensilsCrossed } from "lucide-react";
 import CravingChips from "./CravingChips.jsx";
 import logoSrc from "../assets/bora-bar-icon.png";
 import { normalizeText } from "../utils/format.js";
@@ -30,6 +30,8 @@ export default function AppHeader({
   popularSearches = [],
   onCommitSearch,
   onClearRecent,
+  viewMode = "list",
+  onViewModeChange
 }) {
   const [isSuggestionsOpen, setIsSuggestionsOpen] = useState(false);
   const isLoadingLocation = locationStatus === "loading";
@@ -279,6 +281,28 @@ export default function AppHeader({
         <span>
           {isLoading ? t.loadingBars : summaryLabel ?? t.barsFound(resultCount)}
         </span>
+        {onViewModeChange && (
+          <div className="view-toggle" role="group" aria-label={t.viewAria}>
+            <button
+              type="button"
+              className={viewMode === "list" ? "is-active" : ""}
+              aria-pressed={viewMode === "list"}
+              onClick={() => onViewModeChange("list")}
+            >
+              <List size={15} aria-hidden="true" />
+              {t.viewList}
+            </button>
+            <button
+              type="button"
+              className={viewMode === "map" ? "is-active" : ""}
+              aria-pressed={viewMode === "map"}
+              onClick={() => onViewModeChange("map")}
+            >
+              <MapIcon size={15} aria-hidden="true" />
+              {t.viewMap}
+            </button>
+          </div>
+        )}
       </div>
     </header>
   );

@@ -26,6 +26,9 @@ export const header = {
   recentTitle: "Buscas recentes",
   clearRecent: "Limpar",
   popularTitle: "Mais procurados",
+  viewList: "Lista",
+  viewMap: "Mapa",
+  viewAria: "Ver como lista ou mapa",
   barsFound: (count) => `${count} ${count === 1 ? "bar encontrado" : "bares encontrados"}`
 };
 
@@ -70,6 +73,17 @@ export const today = {
   at: (time) => `Hoje · ${time}`,
   endsIn: (time) => `Acaba em ${time}`,
   untilLate: "Hoje"
+};
+
+// Mapa com os bares (components/BarMap.jsx).
+export const barMap = {
+  ariaLabel: "Mapa dos bares",
+  loading: "Carregando o mapa",
+  noCoordinates: "Nenhum desses bares tem endereço no mapa ainda.",
+  missing: (count) => `${count} ${count === 1 ? "bar sem endereço no mapa" : "bares sem endereço no mapa"}`,
+  youAreHere: "Você está aqui",
+  seeBar: "Ver o bar",
+  close: "Fechar"
 };
 
 // Stories de "Hoje nos bares" (components/BarStories.jsx).

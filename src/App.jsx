@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import AppHeader from "./components/AppHeader.jsx";
 import AuthPage from "./pages/AuthPage.jsx";
 import BarDetails from "./pages/BarDetails.jsx";
@@ -29,6 +29,10 @@ import { transitionRoute } from "./utils/viewTransition.js";
 import { CRAVINGS, getCraving } from "./utils/cravings.js";
 import { getBarPromotions, getPromotionMinutesLeft } from "./utils/promotionTime.js";
 import { clearRecentSearches, readRecentSearches, saveRecentSearch } from "./utils/recentSearches.js";
+import { barMap as mapText } from "./texts/app.js";
+
+// O mapa (Leaflet) só é baixado quando a pessoa toca em "Mapa".
+const BarMap = lazy(() => import("./components/BarMap.jsx"));
 
 // Sugestões de "Mais procurados" (só aparecem as que algum bar tem no cardápio).
 const POPULAR_SEARCHES = ["Chopp", "Caipirinha", "Porção", "Pastel", "Gin", "Hambúrguer", "Feijoada", "Drinks"];
@@ -176,6 +180,7 @@ export default function App() {
   const [showFavoritesOnly, setShowFavoritesOnly] = useState(false);
   const [activeCravingId, setActiveCravingId] = useState("");
   const [recentSearches, setRecentSearches] = useState(readRecentSearches);
+  const [viewMode, setViewMode] = useState("list");
   const [profileLocation, setProfileLocation] = useState(null);
   // Relógio do app: recalcula "aberto agora" a cada minuto sem recarregar a página.
   const [now, setNow] = useState(() => new Date());
@@ -549,11 +554,12 @@ export default function App() {
   // Quantos bares aparecem por causa de um item do cardápio (para a sugestão da busca).
   const menuMatchCount = visibleBars.filter((bar) => bar.menuMatches?.length).length;
 
-  const showStories = isBrowsingAll && !activeVibe && !isLoadingBars && !barsLoadError;
-  const showNearby = isBrowsingAll && !activeVibe && visibleBars.length > 3;
   // Stories, "Hoje em..." e "Perto de você" só aparecem na lista geral, sem busca, chip nem favoritos.
   const isBrowsingAll = !searchTerm.trim() && !showFavoritesOnly && !activeCravingId;
-  const showToday = isBrowsingAll && !activeVibe;
+  const isMapView = viewMode === "map";
+  const showStories = isBrowsingAll && !activeVibe && !isLoadingBars && !barsLoadError && viewMode !== "map";
+  const showNearby = isBrowsingAll && !activeVibe && visibleBars.length > 3 && !isMapView;
+  const showToday = isBrowsingAll && !activeVibe && !isMapView;
 
   function toggleFavorite(barId) {
     if (!favoriteIds.includes(barId)) {
@@ -930,6 +936,8 @@ export default function App() {
           popularSearches={popularSearches}
           onCommitSearch={commitSearch}
           onClearRecent={clearRecent}
+          viewMode={viewMode}
+          onViewModeChange={bars.length ? setViewMode : undefined}
         />
         {showStories && <BarStories bars={visibleBars} onSelectBar={selectBar} />}
         <FilterBar activeFilters={activeFilters} onToggleFilter={toggleFilter} />
@@ -978,14 +986,28 @@ export default function App() {
               <NearbyStrip bars={visibleBars} hasLocation={hasDistanceLocation} onSelectBar={selectBar} />
             )}
             {showNearby && <h2 className="home-section-title">{nearbyText.allTitle}</h2>}
-            <BarList
-              bars={visibleBars}
-              favoriteIds={favoriteIds}
-              isFavoritesView={showFavoritesOnly}
-              isOpenFilterOn={activeFilters.includes("open")}
-              onSelectBar={selectBar}
-              onToggleFavorite={toggleFavorite}
-            />
+            {isMapView ? (
+              <Suspense
+                fallback={
+                  <section className="bar-map-section">
+                    <div className="bar-map-frame is-loading">
+                      <p className="bar-map-empty">{mapText.loading}</p>
+                    </div>
+                  </section>
+                }
+              >
+                <BarMap bars={visibleBars} userLocation={activeLocation} onSelectBar={selectBar} />
+              </Suspense>
+            ) : (
+              <BarList
+                bars={visibleBars}
+                favoriteIds={favoriteIds}
+                isFavoritesView={showFavoritesOnly}
+                isOpenFilterOn={activeFilters.includes("open")}
+                onSelectBar={selectBar}
+                onToggleFavorite={toggleFavorite}
+              />
+            )}
           </>
         )}
       </main>
