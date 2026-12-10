@@ -317,7 +317,6 @@ export default function BarDetails({
                 key={category}
                 name={category}
                 items={items}
-                onShareItem={(item) => shareBar(bar, item)}
               />
             ))}
         </div>

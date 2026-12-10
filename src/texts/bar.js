@@ -41,7 +41,6 @@ export const barDetails = {
   entry: "Entrada:",
   share: "Compartilhar",
   shareBar: (name) => `Compartilhar ${name}`,
-  shareItem: (name) => `Compartilhar ${name}`,
   newBadge: "Novo no Bora Bar",
   updatedToday: "Atualizado hoje",
   updatedYesterday: "Atualizado ontem",
@@ -51,9 +50,7 @@ export const barDetails = {
 // Mensagem de compartilhar (utils/share.js).
 export const share = {
   barText: (name) => `Bora no ${name}?`,
-  barTextPromo: (name, promotion) => `Bora no ${name}? ${promotion}`,
-  itemText: (name, item, price) => `Bora no ${name}? ${item} a ${price}`,
-  itemTextNoPrice: (name, item) => `Bora no ${name}? Tem ${item}`
+  barTextPromo: (name, promotion) => `Bora no ${name}? ${promotion}`
 };
 
 export const reviews = {
