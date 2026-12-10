@@ -7,8 +7,17 @@ export const categoryLabels = {
   combos: "Combos"
 };
 
+// Compara sem acento e sem maiúscula: "porçoes", "Porcôes" e "porcoes" viram "Porções".
+function normalizeCategoryKey(name) {
+  return String(name ?? "")
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+}
+
 export function getCategoryLabel(name) {
-  return categoryLabels[name] ?? name;
+  return categoryLabels[name] ?? categoryLabels[normalizeCategoryKey(name)] ?? name;
 }
 
 // id estável para os atalhos do cardápio (#menu-<categoria>).

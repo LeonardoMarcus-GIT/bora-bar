@@ -43,7 +43,7 @@ const baseMockBars = [
     priceLevel: "$$",
     promotion: "Chopp em dobro até 20h",
     address: "Rua 33, 77 - Vila Santa Cecília, Volta Redonda",
-    hours: "Seg a qui: 17h-00h | Sex e sab: 17h-02h | Dom: 16h-23h",
+    hours: "Seg a qui: 17h-00h | Sex e sáb: 17h-02h | Dom: 16h-23h",
     phone: "(24) 95555-0177",
     description:
       "Bar de esquina com mesas na calçada, chopp gelado e porções clássicas para dividir.",
@@ -123,7 +123,7 @@ const baseMockBars = [
     priceLevel: "$$$",
     promotion: "",
     address: "Rua Paulo de Frontin, 1200 - Jardim Amália, Volta Redonda",
-    hours: "Qua a sab: 18h-02h | Dom: 12h-18h",
+    hours: "Qua a sáb: 18h-02h | Dom: 12h-18h",
     phone: "(24) 98888-1200",
     description:
       "Varanda arejada, cozinha de bar autoral e carta de drinks para noites mais longas.",
@@ -203,7 +203,7 @@ const baseMockBars = [
     priceLevel: "$$",
     promotion: "Música ao vivo sem couvert às quintas",
     address: "Rua Gustavo Lira, 310 - Centro, Volta Redonda",
-    hours: "Qui a sab: 17h-02h | Dom: 13h-21h",
+    hours: "Qui a sáb: 17h-02h | Dom: 13h-21h",
     phone: "(24) 96666-0310",
     description:
       "Quintal urbano com mesas coletivas, cervejas locais e porções bem servidas.",
