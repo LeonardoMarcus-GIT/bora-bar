@@ -32,8 +32,10 @@ real ainda.
 | `bar_events` | Eventos (samba, show) com início, fim, preço da entrada, ativo e foto opcional do story (`image_url`). | Todos (só futuros/ativos); dono vê todos | Dono/gerente |
 | `reviews` | Avaliações 1–5 com comentário. O `author` e o `user_id` são preenchidos pelo trigger. | Todos | Usuário logado cria e apaga as próprias |
 | `profiles` | Perfil do usuário: nome, endereço, coordenadas, origem da localização. Criado automaticamente no cadastro (trigger). | O próprio usuário | O próprio usuário |
-| `bar_claims` | Pedido de um usuário para administrar um bar: contato, documento, mensagem, `status` (`pending`/`approved`/`rejected`), `review_notes`. | O próprio usuário | Usuário cria (só `pending`). Aprovar/recusar: você, no Table Editor. |
-| `bar_members` | Vínculo usuário ↔ bar com papel `owner`, `manager` ou `staff`. Criado sozinho quando um claim vira `approved`. | O próprio usuário | Trigger / você |
+| `bar_claims` | Pedido de um usuário para administrar um bar que já existe: contato, documento, mensagem, `status` (`pending`/`approved`/`rejected`), `review_notes`. | O próprio usuário e o admin | Usuário cria (só `pending`). Aprovar/recusar: admin pelo painel `#admin` (`review_bar_claim`). |
+| `bar_signups` | Cadastro "Tenho um bar" (11/12/2026): nome do bar, responsável, WhatsApp, endereço completo + coordenadas, horário, foto (`image_url`), `status`, `review_notes` (motivo da recusa), `bar_id` (preenchido ao aprovar). Um pendente por usuário. | O próprio usuário e o admin | Usuário cria (só `pending`). Aprovar/recusar: admin pelo painel (`approve_bar_signup`, `reject_bar_signup`). |
+| `app_admins` | Quem é admin do Bora Bar (`user_id`). Sem policies: ninguém lê pelo navegador; o app só pergunta `is_app_admin()`. | Ninguém (só SQL) | Só você, via SQL. |
+| `bar_members` | Vínculo usuário ↔ bar com papel `owner`, `manager` ou `staff`. Criado sozinho quando um claim vira `approved` ou um cadastro é aprovado. | O próprio usuário e o admin | Trigger / funções do admin |
 | `bar_engagement_events` | Métrica anônima: bar, tipo (`view`, `whatsapp`, `phone`, `route_google`, `route_waze`, `favorite`, `story_view` = viu o story, `story_open` = tocou em "Ver o bar" no story), id de sessão, data. | Dono/gerente do bar | Qualquer visitante (insert) |
 
 Storage: bucket público **`bar-images`** (8 MB, JPG/PNG/WebP). Arquivos em
@@ -46,6 +48,11 @@ Storage: bucket público **`bar-images`** (8 MB, JPG/PNG/WebP). Arquivos em
 | `is_bar_manager(bar_id)` | Verdadeiro se o usuário logado é `owner` ou `manager` do bar. Base de todas as policies de escrita. (`staff` ainda não tem permissão nenhuma.) |
 | `get_bar_metrics(bar_id, since_at)` | Totais por tipo de evento desde a data. Só para quem administra o bar. |
 | `get_bar_daily_views(bar_id, day_count)` | Visitas da página por dia nos últimos N dias (máx. 31, horário de Brasília, inclui dias com zero). Gráfico do painel. Só para quem administra o bar. |
+| `is_app_admin()` | Verdadeiro se o usuário logado está em `app_admins`. Base do painel `#admin`. |
+| `approve_bar_signup(signup_id, new_bar_id)` | Só admin. Cria o bar a partir do cadastro (com `is_listed = false`, só a página `/r/<id>`), vincula o dono como `owner` e marca o pedido como aprovado. Se o id já existir, usa `-2`, `-3`... Devolve o id final. |
+| `reject_bar_signup(signup_id, notes)` | Só admin. Recusa o cadastro com o motivo que o dono vê. |
+| `review_bar_claim(claim_id, approve, notes)` | Só admin. Aprova (o trigger cria o vínculo) ou recusa um pedido de acesso a bar existente. |
+| `set_bar_listed(bar_id, listed)` | Só admin. Chave "aparece no guia". |
 | `replace_bar_menu(bar_id, categories jsonb)` | Apaga e regrava todas as categorias e itens do bar. |
 | `replace_bar_promotions(bar_id, list jsonb)` | Apaga e regrava todas as promoções do bar. |
 | `replace_bar_events(bar_id, list jsonb)` | Apaga e regrava todos os eventos do bar. Promoções e eventos aceitam `imageUrl` (foto do story). |
@@ -65,10 +72,16 @@ Storage: bucket público **`bar-images`** (8 MB, JPG/PNG/WebP). Arquivos em
 
 ## Como aprovar um dono hoje
 
-1. Supabase → Table Editor → `bar_claims`.
-2. Conferir nome, telefone, documento e mensagem.
-3. Mudar `status` para `approved` (ou `rejected` + motivo em `review_notes`).
-4. O dono recarrega o app e o painel aparece.
+**Desde 11/12/2026 (`supabase/bar-signups-migration.sql` aplicada; admin = conta do Marcus):**
+
+1. O dono abre "Para estabelecimentos" → **Cadastrar meu bar** (`#cadastrar-bar`), preenche e envia. Ele vê "Em análise" e pode te avisar pelo WhatsApp com um toque.
+2. Você entra em Perfil → **Admin do Bora Bar** (`#admin`). Os pedidos aparecem com foto, WhatsApp e endereço.
+3. **Aprovar e criar o bar**: o bar nasce fora do guia (só `/r/<id>`) e o dono já vê o painel. **Recusar**: escreva o motivo; o dono vê e pode corrigir.
+4. Na aba **Bares**, a chave liga o bar no guia quando ele estiver pronto.
+
+Pedidos de acesso a um bar que já existe (`bar_claims`) aparecem no mesmo painel.
+
+**Antes da migração (jeito antigo):** Supabase → Table Editor → `bar_claims` → mudar `status` para `approved` (ou `rejected` + motivo em `review_notes`).
 
 ## Página avulsa e "aparece no guia"
 
@@ -86,7 +99,7 @@ tem SÓ essa página e não aparece no app. Para entrar no guia:
 
 ## Como cadastrar um bar novo hoje
 
-Não há tela para isso. Inserir uma linha em `bars` pelo SQL ou Table Editor
+Pelo cadastro "Tenho um bar" + painel admin (acima), depois da migração. Sem ela, à mão: Inserir uma linha em `bars` pelo SQL ou Table Editor
 (campos obrigatórios: `id`, `name`, `neighborhood`, `city`, `image_url`,
 `address`, `hours`, `phone`, `description`), com `is_listed = false` enquanto
 for só a página avulsa. Fotos: colocar em `public/estabelecimentos/<id>/`
