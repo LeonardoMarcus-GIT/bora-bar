@@ -37,6 +37,10 @@ const BarMap = lazy(() => import("./components/BarMap.jsx"));
 // Sugestões de "Mais procurados" (só aparecem as que algum bar tem no cardápio).
 const POPULAR_SEARCHES = ["Chopp", "Caipirinha", "Porção", "Pastel", "Gin", "Hambúrguer", "Feijoada", "Drinks"];
 
+// Telas pouco usadas: baixam só quando abertas (não pesam no carregamento do guia).
+const AdminPage = lazy(() => import("./pages/AdminPage.jsx"));
+const BarSignupPage = lazy(() => import("./pages/BarSignupPage.jsx"));
+
 const FAVORITES_KEY = "bora-bar-favorites";
 const MAX_DISCOVERY_DISTANCE_KM = 20;
 
@@ -67,6 +71,16 @@ function getRoute() {
 
   if (hash.startsWith("business")) {
     return { name: "business" };
+  }
+
+  // "#cadastrar-bar": cadastro "Tenho um bar" (BarSignupPage).
+  if (hash.startsWith("cadastrar-bar")) {
+    return { name: "bar-signup" };
+  }
+
+  // "#admin": painel do dono do Bora Bar (só a conta em app_admins).
+  if (hash.startsWith("admin")) {
+    return { name: "admin" };
   }
 
   if (hash.startsWith("for-business")) {
@@ -679,6 +693,22 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
+  function openBarSignup() {
+    if (!user) {
+      saveAuthRedirect("cadastrar-bar");
+      window.location.hash = "login";
+      return;
+    }
+
+    window.location.hash = "cadastrar-bar";
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function openAdmin() {
+    window.location.hash = "admin";
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
   function openForBusiness() {
     window.location.hash = "for-business";
     setShowFavoritesOnly(false);
@@ -694,8 +724,8 @@ export default function App() {
     const redirect = readAuthRedirect();
     clearAuthRedirect();
 
-    if (redirect === "business") {
-      window.location.hash = "business";
+    if (["business", "cadastrar-bar", "admin"].includes(redirect)) {
+      window.location.hash = redirect;
       window.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
@@ -783,6 +813,7 @@ export default function App() {
         <ProfilePage
           onLoginRequired={() => (window.location.hash = "login")}
           onManageBusiness={openBusiness}
+          onOpenAdmin={openAdmin}
           onOpenForBusiness={openForBusiness}
           onSaved={goBack}
           onSignedOut={() => (window.location.hash = "login")}
@@ -802,7 +833,61 @@ export default function App() {
   if (route.name === "for-business") {
     return (
       <>
-        <ForBusinessPage onBack={goBack} onGetStarted={openBusiness} />
+        <ForBusinessPage
+          onBack={goBack}
+          onGetStarted={openBusiness}
+          onSignup={openBarSignup}
+        />
+        <BottomNav
+          mode="profile"
+          onFavorites={showFavorites}
+          onHome={goBack}
+          onProfile={openProfile}
+          onPromotions={showPromotions}
+          onSearch={openSearch}
+        />
+      </>
+    );
+  }
+
+  if (route.name === "bar-signup") {
+    return (
+      <>
+        <Suspense fallback={null}>
+        <BarSignupPage
+          onBack={() => (window.history.length > 1 ? window.history.back() : goBack())}
+          onOpenDashboard={openBusiness}
+          onLoginRequired={() => {
+            saveAuthRedirect("cadastrar-bar");
+            window.location.hash = "login";
+          }}
+        />
+        </Suspense>
+        <BottomNav
+          mode="profile"
+          onFavorites={showFavorites}
+          onHome={goBack}
+          onProfile={openProfile}
+          onPromotions={showPromotions}
+          onSearch={openSearch}
+        />
+      </>
+    );
+  }
+
+  if (route.name === "admin") {
+    return (
+      <>
+        <Suspense fallback={null}>
+        <AdminPage
+          onBack={openProfile}
+          onBarsChanged={refreshBars}
+          onLoginRequired={() => {
+            saveAuthRedirect("admin");
+            window.location.hash = "login";
+          }}
+        />
+        </Suspense>
         <BottomNav
           mode="profile"
           onFavorites={showFavorites}
@@ -823,6 +908,7 @@ export default function App() {
           onBack={goBack}
           onDataChanged={refreshBars}
           onPreviewBar={previewManagedBar}
+          onSignup={openBarSignup}
           onLoginRequired={() => {
             saveAuthRedirect("business");
             window.location.hash = "login";

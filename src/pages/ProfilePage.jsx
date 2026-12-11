@@ -1,4 +1,4 @@
-import { ChevronRight, LogOut, Mail, Save, Store, UserRound } from "lucide-react";
+import { ChevronRight, LogOut, Mail, Save, ShieldCheck, Store, UserRound } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import AddressFields from "../components/AddressFields.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
@@ -10,11 +10,14 @@ import {
 } from "../services/addressService.js";
 import { signOut, updateUserMetadata } from "../services/authService.js";
 import { fetchProfile, saveProfile } from "../services/profilesService.js";
+import { checkIsAdmin, fetchPendingCount } from "../services/adminService.js";
+import { entry as adminEntry } from "../texts/admin.js";
 import { profile as t } from "../texts/account.js";
 
 export default function ProfilePage({
   onLoginRequired,
   onManageBusiness,
+  onOpenAdmin,
   onOpenForBusiness,
   onSaved,
   onSignedOut
@@ -25,6 +28,25 @@ export default function ProfilePage({
   const [isLoadingProfile, setIsLoadingProfile] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [feedback, setFeedback] = useState("");
+  // Só o admin do Bora Bar vê o botão do painel admin (null = não é admin).
+  const [adminPending, setAdminPending] = useState(null);
+
+  useEffect(() => {
+    if (!user) return undefined;
+    let isMounted = true;
+
+    checkIsAdmin()
+      .then(async (isAdmin) => {
+        if (!isAdmin || !isMounted) return;
+        const count = await fetchPendingCount().catch(() => 0);
+        if (isMounted) setAdminPending(count);
+      })
+      .catch(() => {});
+
+    return () => {
+      isMounted = false;
+    };
+  }, [user]);
 
   const initials = useMemo(() => {
     const fallback = user?.email?.slice(0, 2) ?? "BB";
@@ -226,6 +248,21 @@ export default function ProfilePage({
           </button>
           {feedback && <p className="form-feedback">{feedback}</p>}
         </form>
+
+        {adminPending !== null && (
+          <button
+            className="business-entry-button admin-entry-button"
+            type="button"
+            onClick={onOpenAdmin}
+          >
+            <ShieldCheck size={20} aria-hidden="true" />
+            <span>
+              <strong>{adminEntry.title}</strong>
+              <small>{adminEntry.copy}</small>
+            </span>
+            {adminPending > 0 && <b className="adm-count">{adminEntry.pending(adminPending)}</b>}
+          </button>
+        )}
 
         <button
           className="business-entry-button"

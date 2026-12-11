@@ -1015,3 +1015,641 @@ $$;
 
 revoke all on function public.get_bar_daily_views(text, integer) from public, anon;
 grant execute on function public.get_bar_daily_views(text, integer) to authenticated;
+
+-- Cadastro de bar pelo dono + painel admin (11/12/2026). Detalhes em supabase/bar-signups-migration.sql.
+-- 1. Admins ---------------------------------------------------------------
+
+create table if not exists public.app_admins (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+
+alter table public.app_admins enable row level security;
+-- Sem policies de propósito: ninguém lê nem escreve pelo navegador.
+-- O app só pergunta "sou admin?" pela função abaixo.
+revoke all on public.app_admins from anon, authenticated;
+
+create or replace function public.is_app_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1 from public.app_admins where user_id = (select auth.uid())
+  );
+$$;
+
+revoke all on function public.is_app_admin() from public, anon;
+grant execute on function public.is_app_admin() to authenticated;
+
+-- 2. Pedidos de cadastro --------------------------------------------------
+
+create table if not exists public.bar_signups (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  bar_name text not null check (length(trim(bar_name)) between 2 and 80),
+  contact_name text not null check (length(trim(contact_name)) between 2 and 80),
+  phone text not null check (length(trim(phone)) between 8 and 30),
+  address text not null,
+  postal_code text,
+  street text,
+  address_number text,
+  address_complement text,
+  neighborhood text not null,
+  city text not null,
+  state text,
+  state_code text,
+  latitude numeric(10, 7),
+  longitude numeric(10, 7),
+  hours text not null,
+  image_url text not null,
+  status text not null default 'pending'
+    check (status in ('pending', 'approved', 'rejected')),
+  review_notes text,
+  bar_id text references public.bars(id) on delete set null,
+  reviewed_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+alter table public.bar_signups enable row level security;
+
+-- Um pedido em análise por pessoa de cada vez.
+create unique index if not exists bar_signups_one_pending_per_user_idx
+on public.bar_signups (user_id)
+where status = 'pending';
+
+create index if not exists bar_signups_status_created_idx
+on public.bar_signups (status, created_at desc);
+
+drop policy if exists "Users and admins can read signups" on public.bar_signups;
+create policy "Users and admins can read signups"
+on public.bar_signups
+for select
+to authenticated
+using ((select auth.uid()) = user_id or public.is_app_admin());
+
+drop policy if exists "Users can create own signups" on public.bar_signups;
+create policy "Users can create own signups"
+on public.bar_signups
+for insert
+to authenticated
+with check (
+  (select auth.uid()) = user_id
+  and status = 'pending'
+  and review_notes is null
+  and bar_id is null
+  and reviewed_at is null
+);
+
+grant select, insert on public.bar_signups to authenticated;
+
+-- O admin também vê todos os pedidos de acesso e todos os vínculos.
+drop policy if exists "Admins can read all claims" on public.bar_claims;
+create policy "Admins can read all claims"
+on public.bar_claims
+for select
+to authenticated
+using (public.is_app_admin());
+
+drop policy if exists "Admins can read all memberships" on public.bar_members;
+create policy "Admins can read all memberships"
+on public.bar_members
+for select
+to authenticated
+using (public.is_app_admin());
+
+-- 3. Funções do admin -----------------------------------------------------
+
+-- Aprova o cadastro: cria o bar (fora do guia, só a página /r/<id>), vincula o
+-- dono como owner e marca o pedido como aprovado. Devolve o id final do bar
+-- (ganha -2, -3... se o id pedido já existir).
+create or replace function public.approve_bar_signup(
+  target_signup_id uuid,
+  new_bar_id text
+)
+returns text
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  signup public.bar_signups;
+  base_id text := lower(trim(coalesce(new_bar_id, '')));
+  final_id text;
+  suffix integer := 1;
+begin
+  if not public.is_app_admin() then
+    raise exception 'Not allowed.';
+  end if;
+
+  if base_id !~ '^[a-z0-9]+(-[a-z0-9]+)*$' or length(base_id) > 60 then
+    raise exception 'Invalid bar id.';
+  end if;
+
+  -- "cadastros" é a pasta das fotos dos pedidos no Storage.
+  if base_id = 'cadastros' then
+    base_id := 'cadastros-bar';
+  end if;
+
+  select * into signup
+  from public.bar_signups
+  where id = target_signup_id
+  for update;
+
+  if not found then
+    raise exception 'Signup not found.';
+  end if;
+
+  if signup.status <> 'pending' then
+    raise exception 'Signup already reviewed.';
+  end if;
+
+  final_id := base_id;
+  while exists (select 1 from public.bars where id = final_id) loop
+    suffix := suffix + 1;
+    final_id := base_id || '-' || suffix;
+  end loop;
+
+  insert into public.bars (
+    id, name, neighborhood, city, image_url, latitude, longitude,
+    is_active, is_listed, address, postal_code, street, address_number,
+    address_complement, state, state_code, hours, phone, description
+  )
+  values (
+    final_id, trim(signup.bar_name), signup.neighborhood, signup.city,
+    signup.image_url, signup.latitude, signup.longitude,
+    true, false, signup.address, signup.postal_code, signup.street,
+    signup.address_number, signup.address_complement, signup.state,
+    signup.state_code, signup.hours, signup.phone, ''
+  );
+
+  insert into public.bar_members (bar_id, user_id, role)
+  values (final_id, signup.user_id, 'owner')
+  on conflict (bar_id, user_id) do nothing;
+
+  update public.bar_signups
+  set status = 'approved',
+      bar_id = final_id,
+      review_notes = null,
+      reviewed_at = now(),
+      updated_at = now()
+  where id = target_signup_id;
+
+  return final_id;
+end;
+$$;
+
+create or replace function public.reject_bar_signup(
+  target_signup_id uuid,
+  notes text
+)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if not public.is_app_admin() then
+    raise exception 'Not allowed.';
+  end if;
+
+  update public.bar_signups
+  set status = 'rejected',
+      review_notes = nullif(trim(coalesce(notes, '')), ''),
+      reviewed_at = now(),
+      updated_at = now()
+  where id = target_signup_id
+    and status = 'pending';
+
+  if not found then
+    raise exception 'Signup not found or already reviewed.';
+  end if;
+end;
+$$;
+
+-- Pedido de acesso a um bar que já existe (bar_claims). Ao aprovar, o trigger
+-- on_bar_claim_approved cria o vínculo owner.
+create or replace function public.review_bar_claim(
+  target_claim_id uuid,
+  approve boolean,
+  notes text
+)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if not public.is_app_admin() then
+    raise exception 'Not allowed.';
+  end if;
+
+  update public.bar_claims
+  set status = case when approve then 'approved' else 'rejected' end,
+      review_notes = case
+        when approve then null
+        else nullif(trim(coalesce(notes, '')), '')
+      end
+  where id = target_claim_id
+    and status = 'pending';
+
+  if not found then
+    raise exception 'Claim not found or already reviewed.';
+  end if;
+end;
+$$;
+
+-- Chave "aparece no guia" (bars.is_listed).
+create or replace function public.set_bar_listed(
+  target_bar_id text,
+  listed boolean
+)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if not public.is_app_admin() then
+    raise exception 'Not allowed.';
+  end if;
+
+  update public.bars
+  set is_listed = coalesce(listed, false),
+      updated_at = now()
+  where id = target_bar_id;
+
+  if not found then
+    raise exception 'Bar not found.';
+  end if;
+end;
+$$;
+
+revoke all on function public.approve_bar_signup(uuid, text) from public, anon;
+revoke all on function public.reject_bar_signup(uuid, text) from public, anon;
+revoke all on function public.review_bar_claim(uuid, boolean, text) from public, anon;
+revoke all on function public.set_bar_listed(text, boolean) from public, anon;
+grant execute on function public.approve_bar_signup(uuid, text) to authenticated;
+grant execute on function public.reject_bar_signup(uuid, text) to authenticated;
+grant execute on function public.review_bar_claim(uuid, boolean, text) to authenticated;
+grant execute on function public.set_bar_listed(text, boolean) to authenticated;
+
+-- 4. Foto do cadastro -----------------------------------------------------
+
+drop policy if exists "Users can upload signup photos" on storage.objects;
+create policy "Users can upload signup photos"
+on storage.objects
+for insert
+to authenticated
+with check (
+  bucket_id = 'bar-images'
+  and split_part(name, '/', 1) = 'cadastros'
+  and split_part(name, '/', 2) = (select auth.uid())::text
+);
+
+-- Mensalidade dos bares pelo Asaas (11/12/2026). Detalhes em supabase/billing-migration.sql.
+-- 1. Tabelas ---------------------------------------------------------------
+
+alter table public.bars
+add column if not exists billing_paused boolean not null default false;
+
+-- Bar pausado pela cobrança some para o público; dono e admin continuam vendo.
+-- (is_app_admin() devolve falso para visitante sem login; precisa poder rodar na regra.)
+grant execute on function public.is_app_admin() to anon;
+drop policy if exists "Anyone can read bars" on public.bars;
+create policy "Anyone can read bars"
+on public.bars
+for select
+to anon, authenticated
+using (
+  not billing_paused
+  or public.is_bar_manager(id)
+  or public.is_app_admin()
+);
+
+create table if not exists public.bar_subscriptions (
+  bar_id text primary key references public.bars(id) on delete cascade,
+  status text not null default 'trial'
+    check (status in ('trial', 'active', 'overdue', 'expired', 'courtesy')),
+  trial_ends_at timestamptz not null default now() + interval '30 days',
+  monthly_price numeric(10, 2) not null default 99.90,
+  asaas_customer_id text,
+  asaas_subscription_id text unique,
+  asaas_subscription_status text,
+  next_due_date date,
+  current_invoice_url text,
+  overdue_since date,
+  last_paid_at date,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.bar_payments (
+  id text primary key, -- id da cobrança no Asaas (pay_...)
+  bar_id text not null references public.bars(id) on delete cascade,
+  asaas_subscription_id text,
+  value numeric(10, 2) not null default 0,
+  net_value numeric(10, 2),
+  status text not null,
+  billing_type text,
+  due_date date,
+  paid_at date,
+  invoice_url text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists bar_payments_bar_due_idx
+on public.bar_payments (bar_id, due_date desc);
+
+create index if not exists bar_payments_paid_idx
+on public.bar_payments (paid_at)
+where paid_at is not null;
+
+alter table public.bar_subscriptions enable row level security;
+alter table public.bar_payments enable row level security;
+
+drop policy if exists "Managers and admins can read subscriptions" on public.bar_subscriptions;
+create policy "Managers and admins can read subscriptions"
+on public.bar_subscriptions
+for select
+to authenticated
+using (public.is_bar_manager(bar_id) or public.is_app_admin());
+
+drop policy if exists "Managers and admins can read payments" on public.bar_payments;
+create policy "Managers and admins can read payments"
+on public.bar_payments
+for select
+to authenticated
+using (public.is_bar_manager(bar_id) or public.is_app_admin());
+
+-- Sem policy de escrita: só o servidor (service_role) e as funções abaixo gravam.
+revoke all on public.bar_subscriptions from anon, authenticated;
+revoke all on public.bar_payments from anon, authenticated;
+grant select on public.bar_subscriptions to authenticated;
+grant select on public.bar_payments to authenticated;
+grant all on public.bar_subscriptions to service_role;
+grant all on public.bar_payments to service_role;
+
+-- Bares que já existiam: cortesia (sem cobrança) até o admin decidir.
+insert into public.bar_subscriptions (bar_id, status)
+select id, 'courtesy' from public.bars
+on conflict (bar_id) do nothing;
+
+-- Bar novo: 30 dias grátis a partir de agora (= da aprovação do cadastro).
+create or replace function public.handle_new_bar_subscription()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  insert into public.bar_subscriptions (bar_id, status, trial_ends_at)
+  values (new.id, 'trial', now() + interval '30 days')
+  on conflict (bar_id) do nothing;
+  return new;
+end;
+$$;
+
+drop trigger if exists on_bar_created_subscription on public.bars;
+create trigger on_bar_created_subscription
+after insert on public.bars
+for each row execute function public.handle_new_bar_subscription();
+
+-- 2. Situação do bar e pausa por falta de pagamento ------------------------------------
+
+create or replace function public.refresh_bar_billing(target_bar_id text)
+returns text
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  sub public.bar_subscriptions;
+  today date := (now() at time zone 'America/Sao_Paulo')::date;
+  grace_days constant integer := 5;
+  oldest_overdue date;
+  open_invoice text;
+  last_paid date;
+  next_status text;
+  should_hide boolean;
+begin
+  select * into sub
+  from public.bar_subscriptions
+  where bar_id = target_bar_id
+  for update;
+
+  if not found then
+    return null;
+  end if;
+
+  select min(due_date) into oldest_overdue
+  from public.bar_payments
+  where bar_id = target_bar_id and status = 'OVERDUE';
+
+  -- Link para pagar: a cobrança em aberto mais antiga.
+  select invoice_url into open_invoice
+  from public.bar_payments
+  where bar_id = target_bar_id and status in ('OVERDUE', 'PENDING')
+  order by due_date asc nulls last
+  limit 1;
+
+  select max(paid_at) into last_paid
+  from public.bar_payments
+  where bar_id = target_bar_id
+    and status in ('RECEIVED', 'CONFIRMED', 'RECEIVED_IN_CASH');
+
+  -- Próxima cobrança: a em aberto mais próxima; senão, um mês depois da última paga.
+  select coalesce(
+    (select min(due_date) from public.bar_payments
+      where bar_id = target_bar_id and status in ('PENDING', 'OVERDUE')),
+    (select (max(due_date) + interval '1 month')::date from public.bar_payments
+      where bar_id = target_bar_id
+        and status in ('RECEIVED', 'CONFIRMED', 'RECEIVED_IN_CASH')),
+    sub.next_due_date
+  ) into sub.next_due_date;
+
+  if sub.status = 'courtesy' then
+    next_status := 'courtesy';
+  elsif oldest_overdue is not null then
+    next_status := 'overdue';
+  elsif sub.asaas_subscription_id is not null
+    and coalesce(sub.asaas_subscription_status, 'ACTIVE') = 'ACTIVE' then
+    next_status := 'active';
+  elsif exists (
+    -- Assinatura cancelada, mas o mês já pago ainda não acabou.
+    select 1 from public.bar_payments
+    where bar_id = target_bar_id
+      and status in ('RECEIVED', 'CONFIRMED', 'RECEIVED_IN_CASH')
+      and due_date + interval '1 month' > today
+  ) then
+    next_status := 'active';
+  elsif sub.trial_ends_at > now() then
+    next_status := 'trial';
+  else
+    next_status := 'expired';
+  end if;
+
+  should_hide := next_status = 'expired'
+    or (next_status = 'overdue' and oldest_overdue + grace_days < today);
+
+  update public.bars
+  set billing_paused = should_hide
+  where id = target_bar_id and billing_paused is distinct from should_hide;
+
+  update public.bar_subscriptions
+  set status = next_status,
+      overdue_since = case when next_status = 'overdue' then oldest_overdue else null end,
+      current_invoice_url = open_invoice,
+      last_paid_at = last_paid,
+      next_due_date = sub.next_due_date,
+      updated_at = now()
+  where bar_id = target_bar_id;
+
+  return next_status;
+end;
+$$;
+
+create or replace function public.refresh_all_bar_billing()
+returns integer
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  item record;
+  total integer := 0;
+begin
+  for item in select bar_id from public.bar_subscriptions loop
+    perform public.refresh_bar_billing(item.bar_id);
+    total := total + 1;
+  end loop;
+  return total;
+end;
+$$;
+
+-- Webhook do Asaas: grava a cobrança (cria ou atualiza) e recalcula o bar.
+-- Recebe o objeto "payment" do Asaas como veio. Devolve o id do bar, ou null
+-- se a cobrança não for de nenhum bar conhecido.
+create or replace function public.record_asaas_payment(payment jsonb)
+returns text
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  target_bar_id text;
+begin
+  select bar_id into target_bar_id
+  from public.bar_subscriptions
+  where asaas_subscription_id = payment ->> 'subscription';
+
+  if target_bar_id is null then
+    select id into target_bar_id
+    from public.bars
+    where id = payment ->> 'externalReference';
+  end if;
+
+  if target_bar_id is null or coalesce(payment ->> 'id', '') = '' then
+    return null;
+  end if;
+
+  insert into public.bar_payments (
+    id, bar_id, asaas_subscription_id, value, net_value, status, billing_type,
+    due_date, paid_at, invoice_url
+  )
+  values (
+    payment ->> 'id',
+    target_bar_id,
+    payment ->> 'subscription',
+    coalesce((payment ->> 'value')::numeric, 0),
+    (payment ->> 'netValue')::numeric,
+    coalesce(payment ->> 'status', 'PENDING'),
+    payment ->> 'billingType',
+    (payment ->> 'dueDate')::date,
+    coalesce(payment ->> 'clientPaymentDate', payment ->> 'paymentDate', payment ->> 'confirmedDate')::date,
+    payment ->> 'invoiceUrl'
+  )
+  on conflict (id) do update
+  set status = excluded.status,
+      value = excluded.value,
+      net_value = coalesce(excluded.net_value, bar_payments.net_value),
+      billing_type = coalesce(excluded.billing_type, bar_payments.billing_type),
+      due_date = coalesce(excluded.due_date, bar_payments.due_date),
+      paid_at = excluded.paid_at,
+      invoice_url = coalesce(excluded.invoice_url, bar_payments.invoice_url),
+      updated_at = now();
+
+  -- Cobrança apagada ou estornada não conta como em aberto nem como paga.
+  if payment ->> 'deleted' = 'true' then
+    update public.bar_payments set status = 'DELETED', updated_at = now()
+    where id = payment ->> 'id';
+  end if;
+
+  perform public.refresh_bar_billing(target_bar_id);
+  return target_bar_id;
+end;
+$$;
+
+revoke all on function public.refresh_bar_billing(text) from public, anon, authenticated;
+revoke all on function public.refresh_all_bar_billing() from public, anon, authenticated;
+revoke all on function public.record_asaas_payment(jsonb) from public, anon, authenticated;
+grant execute on function public.refresh_bar_billing(text) to service_role;
+grant execute on function public.refresh_all_bar_billing() to service_role;
+grant execute on function public.record_asaas_payment(jsonb) to service_role;
+
+-- 3. Ações do admin -----------------------------------------------------------
+
+-- action: 'courtesy' (sem cobrança), 'trial' (30 dias grátis a partir de hoje)
+-- ou 'charge' (tira a cortesia e volta a cobrar; sem assinatura e sem teste,
+-- o bar fica vencido até assinar).
+create or replace function public.admin_set_bar_billing(target_bar_id text, action text)
+returns text
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if not public.is_app_admin() then
+    raise exception 'Not allowed.';
+  end if;
+
+  insert into public.bar_subscriptions (bar_id, status)
+  values (target_bar_id, 'trial')
+  on conflict (bar_id) do nothing;
+
+  if action = 'courtesy' then
+    update public.bar_subscriptions set status = 'courtesy', updated_at = now()
+    where bar_id = target_bar_id;
+  elsif action = 'trial' then
+    update public.bar_subscriptions
+    set status = 'trial', trial_ends_at = now() + interval '30 days', updated_at = now()
+    where bar_id = target_bar_id;
+  elsif action = 'charge' then
+    update public.bar_subscriptions set status = 'trial', updated_at = now()
+    where bar_id = target_bar_id;
+  else
+    raise exception 'Invalid action.';
+  end if;
+
+  return public.refresh_bar_billing(target_bar_id);
+end;
+$$;
+
+revoke all on function public.admin_set_bar_billing(text, text) from public, anon;
+grant execute on function public.admin_set_bar_billing(text, text) to authenticated;
+
+-- 4. Verificação diária (8h de Brasília = 11h UTC) ----------------------------
+
+
+select cron.unschedule('cobranca-diaria')
+where exists (select 1 from cron.job where jobname = 'cobranca-diaria');
+
+select cron.schedule(
+  'cobranca-diaria',
+  '0 11 * * *',
+  $$ select public.refresh_all_bar_billing(); $$
+);

@@ -38,8 +38,8 @@ vantagem — delivery exige logística, pagamento e enfrenta concorrência pesad
 3. **Links com "#"**: sem prévia de foto/nome no WhatsApp e sem Google.
 4. **A página inicial promete o que não existe** ("lugares bombando").
 5. **Imagens pesadas**: fundo de 1,4 MB em PNG, lento no 4G.
-6. **Aprovação do dono feita na mão** no Supabase.
-7. **Planos "Em breve" e sem cobrança** — no início, cobrar por Pix.
+6. ~~**Aprovação do dono feita na mão** no Supabase.~~ Em 11/12/2026: cadastro "Tenho um bar" + painel admin (banco aplicado e código publicado em 11/12/2026).
+7. ~~**Planos "Em breve" e sem cobrança**~~ — em 11/12/2026: mensalidade de R$ 99,90 pelo Asaas, 30 dias grátis, atraso de 5 dias tira do guia (ver `docs/COBRANCA.md`; falta aplicar a migração e configurar o Asaas).
 
 ## A versão para um cliente só
 

@@ -17,10 +17,7 @@ import { benefits, founderPerks, steps } from "../texts/forBusiness.js";
 // Ícone de cada benefício, na mesma ordem de `benefits` em texts/forBusiness.js.
 const benefitIcons = [UtensilsCrossed, Megaphone, BarChart3];
 
-export default function ForBusinessPage({ onBack, onGetStarted }) {
-  function scrollToOffer() {
-    document.querySelector("#founder-offer")?.scrollIntoView({ behavior: "smooth" });
-  }
+export default function ForBusinessPage({ onBack, onGetStarted, onSignup }) {
 
   return (
     <main className="for-business-page">
@@ -44,18 +41,19 @@ export default function ForBusinessPage({ onBack, onGetStarted }) {
             cliente decidir antes de sair de casa.
           </p>
           <div className="for-business-actions">
+            <button className="primary-action" type="button" onClick={onSignup}>
+              <Store size={18} aria-hidden="true" />
+              Cadastrar meu bar
+            </button>
             <a
-              className="primary-action"
+              className="secondary-action"
               href={SALES_WHATSAPP_URL}
               target="_blank"
               rel="noreferrer"
             >
               <MessageCircle size={18} aria-hidden="true" />
-              Quero ser parceiro
+              Falar no WhatsApp
             </a>
-            <button className="secondary-action" type="button" onClick={scrollToOffer}>
-              Ver a condição de lançamento
-            </button>
           </div>
         </div>
 

@@ -18,14 +18,14 @@ export const benefits = [
 
 export const founderPerks = [
   "Sem cartão e sem contrato",
-  "A gente cadastra seu bar: cardápio, fotos e horários",
+  "A gente ajuda a montar o cardápio e as fotos",
   "Aberto/fechado automático pelo seu horário",
   "Condição especial garantida para os primeiros parceiros",
   "Cancele quando quiser"
 ];
 
 export const steps = [
-  { title: "Chame no WhatsApp", description: "Conte qual é o seu bar. A conversa é direta com a gente." },
-  { title: "A gente monta sua página", description: "Cadastramos cardápio, fotos, endereço e horários para você." },
-  { title: "Você atualiza pelo celular", description: "Com seu acesso ao painel, muda preços, promoções e eventos quando quiser." }
+  { title: "Cadastre seu bar", description: "Nome, endereço, WhatsApp, horário e uma foto. Leva 2 minutos, direto do celular." },
+  { title: "A gente confere e libera", description: "Conferimos os dados e ligamos o seu painel. Se faltar algo, você vê o motivo e corrige." },
+  { title: "Você atualiza pelo celular", description: "Cardápio, preços, promoções e shows: muda quando quiser, em minutos." }
 ];

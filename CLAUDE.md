@@ -42,7 +42,7 @@ WhatsApp de cada bar (campo `phone`), que o próprio dono cadastra no painel.
 - Visual: Versão 3 "Bolso" (30/10/2026) — fontes Plus Jakarta Sans + Instrument Serif itálica, cinza `#1b1b1b` e coral; protótipos das 3 versões em `../bora-bar-conceitos/`
 - Ícones: `lucide-react`. Fundo cinza liso, sem efeito de luz (a biblioteca `ogl` ficou sem uso em `package.json`)
 - Backend: Supabase (Postgres + Auth + Storage), acessado direto do navegador com a chave pública; a segurança está nas policies RLS
-- Funções serverless da Vercel em `api/`: `geocode-profile.js` (CEP/endereço → latitude/longitude via Nominatim) e `link-preview.js` (prévia do link `/r/<id>`)
+- Funções serverless da Vercel em `api/`: `geocode-profile.js` (CEP/endereço → latitude/longitude via Nominatim), `link-preview.js` (prévia do link `/r/<id>`) e a mensalidade pelo Asaas (`billing-subscribe.js`, `asaas-webhook.js`, `_billing.js`; passo a passo em `docs/COBRANCA.md`). Chaves secretas (`ASAAS_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `ASAAS_WEBHOOK_TOKEN`) só nas variáveis da Vercel, nunca no front
 - APIs públicas usadas no navegador: ViaCEP (endereço por CEP) e IBGE (estados e cidades)
 
 ## Comandos
@@ -96,7 +96,7 @@ e login/painel ficam indisponíveis.
 - `src/App.jsx` concentra o estado global (lista de bares, filtros, busca,
   favoritos, localização) e o roteamento. **O roteamento é por hash**
   (`#app`, `#bar/<id>`, `#clima/<id>`, `#business`, `#profile`, `#login`,
-  `#for-business`, `#promotions`); a página inicial sem hash é a landing.
+  `#for-business`, `#promotions`, `#cadastrar-bar`, `#admin`); a página inicial sem hash é a landing.
 - `src/pages/` — telas inteiras; `src/components/` — peças reutilizadas; `src/texts/` — todos os textos da interface (uma frase para mudar? procure aqui; detalhes em `docs/ARQUIVOS.md`); `src/styles/` — CSS.
   Páginas e componentes recebem dados e
   callbacks por props; não chamam o Supabase diretamente, com exceção das telas
@@ -141,9 +141,10 @@ e login/painel ficam indisponíveis.
    de pessoas; mostra só horário, promoção e show (exemplos ilustrativos, em
    `src/texts/landing.js`).
 5. Imagens da landing em PNG de 0,8–1,4 MB; bundle JS de ~580 KB sem divisão.
-6. Aprovação de dono é manual no Table Editor (`bar_claims.status`).
+6. ~~Aprovação de dono manual no Table Editor~~ — em 11/12/2026: cadastro "Tenho um bar" (`#cadastrar-bar`) e painel admin (`#admin`, conta em `app_admins`) para aprovar, recusar com motivo e ligar no guia. Migração `supabase/bar-signups-migration.sql` aplicada no Supabase em 11/12/2026; admin = conta do Marcus.
 7. ~~Planos "Em breve"~~ — substituídos em 15/10/2026 pelo Programa Parceiro
-   Fundador (30 dias grátis, contato pelo WhatsApp comercial). Ainda não há
-   cobrança no sistema: mensalidade por Pix, combinada na conversa.
+   Fundador (30 dias grátis, contato pelo WhatsApp comercial). Em 11/12/2026:
+   mensalidade de R$ 99,90 pelo Asaas no painel (`docs/COBRANCA.md`; sem pagar, o bar some para o público: fora do guia e `/r/` não abre); falta
+   aplicar `supabase/billing-migration.sql` e configurar o Asaas/Vercel.
 8. `src/data/barCoordinates.js` não é importado por nenhum arquivo (código morto).
 9. ~~Telefones dos bares de exemplo com DDD de outras cidades~~ — resolvido em 30/10/2026: banco, `mockBars.js` e `seed-mock-bars.sql` usam DDD 24.
