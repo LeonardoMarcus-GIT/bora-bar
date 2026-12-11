@@ -67,7 +67,7 @@ export const profile = {
   saved: "Perfil salvo.",
   saveFailed: "Não foi possível salvar agora.",
   businessAreaTitle: "Área do estabelecimento",
-  businessAreaCopy: "Solicite acesso ou administre seu bar",
+  businessAreaCopy: "Cadastre ou administre seu bar",
   learnTitle: "Ainda não faz parte?",
   learnCopy: "Conheça o Programa Parceiro Fundador",
   signOut: "Sair da conta"

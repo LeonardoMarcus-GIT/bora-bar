@@ -96,7 +96,7 @@ e login/painel ficam indisponíveis.
 - `src/App.jsx` concentra o estado global (lista de bares, filtros, busca,
   favoritos, localização) e o roteamento. **O roteamento é por hash**
   (`#app`, `#bar/<id>`, `#clima/<id>`, `#business`, `#profile`, `#login`,
-  `#for-business`, `#promotions`); a página inicial sem hash é a landing.
+  `#for-business`, `#promotions`, `#cadastrar-bar`, `#admin`); a página inicial sem hash é a landing.
 - `src/pages/` — telas inteiras; `src/components/` — peças reutilizadas; `src/texts/` — todos os textos da interface (uma frase para mudar? procure aqui; detalhes em `docs/ARQUIVOS.md`); `src/styles/` — CSS.
   Páginas e componentes recebem dados e
   callbacks por props; não chamam o Supabase diretamente, com exceção das telas
@@ -141,7 +141,7 @@ e login/painel ficam indisponíveis.
    de pessoas; mostra só horário, promoção e show (exemplos ilustrativos, em
    `src/texts/landing.js`).
 5. Imagens da landing em PNG de 0,8–1,4 MB; bundle JS de ~580 KB sem divisão.
-6. Aprovação de dono é manual no Table Editor (`bar_claims.status`).
+6. ~~Aprovação de dono manual no Table Editor~~ — em 11/12/2026: cadastro "Tenho um bar" (`#cadastrar-bar`) e painel admin (`#admin`, conta em `app_admins`) para aprovar, recusar com motivo e ligar no guia. Migração `supabase/bar-signups-migration.sql` aplicada no Supabase em 11/12/2026; admin = conta do Marcus.
 7. ~~Planos "Em breve"~~ — substituídos em 15/10/2026 pelo Programa Parceiro
    Fundador (30 dias grátis, contato pelo WhatsApp comercial). Ainda não há
    cobrança no sistema: mensalidade por Pix, combinada na conversa.

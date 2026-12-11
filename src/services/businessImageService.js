@@ -39,7 +39,7 @@ export async function uploadBusinessCoverImage(barId, file, folder = "") {
 // Reduz a foto no próprio celular antes de enviar (WebP, até 1080 px de largura e
 // 1920 de altura): deixa o envio rápido no 4G e economiza o armazenamento.
 // Se o navegador não conseguir, envia o arquivo original.
-async function shrinkImage(file, maxWidth = 1080, maxHeight = 1920) {
+export async function shrinkImage(file, maxWidth = 1080, maxHeight = 1920) {
   try {
     const bitmap = await createImageBitmap(file);
     const scale = Math.min(1, maxWidth / bitmap.width, maxHeight / bitmap.height);

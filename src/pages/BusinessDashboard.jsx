@@ -22,14 +22,17 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import BarAddressFields from "../components/BarAddressFields.jsx";
+import BusinessHoursEditor from "../components/BusinessHoursEditor.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 import { geocodeAddress } from "../services/addressService.js";
 import { fetchBarDailyViews, fetchBarMetrics } from "../services/analyticsService.js";
 import { uploadBusinessCoverImage, uploadBusinessStoryImage } from "../services/businessImageService.js";
-import { getOpenStatus, parseOpeningDays } from "../utils/openingHours.js";
+import { getOpenStatus } from "../utils/openingHours.js";
 import { VIBES } from "../utils/vibes.js";
 import { CountUp } from "../components/TextEffects.jsx";
 import * as t from "../texts/dashboard.js";
+import { entry as signupEntry, status as signupStatus } from "../texts/signup.js";
+import { fetchMySignups } from "../services/signupService.js";
 import {
   createBarClaim,
   fetchBusinessAccess,
@@ -201,70 +204,18 @@ function getClaimStatusLabel(status) {
   return t.claimStatus[status] ?? t.claimStatus.pending;
 }
 
-const WEEK_DAYS = [
-  { id: "mon", label: "Seg" },
-  { id: "tue", label: "Ter" },
-  { id: "wed", label: "Qua" },
-  { id: "thu", label: "Qui" },
-  { id: "fri", label: "Sex" },
-  { id: "sat", label: "Sáb" },
-  { id: "sun", label: "Dom" }
-];
-
-function toTimeInput(hours, minutes) {
-  return `${String(Number(hours)).padStart(2, "0")}:${String(Number(minutes ?? 0)).padStart(2, "0")}`;
-}
-
-function toHoursLabel(time, fallback) {
-  const [hours, minutes] = (time || fallback).split(":");
-  return minutes && minutes !== "00" ? `${hours}h${minutes}` : `${hours}h`;
-}
-
-function parseHours(hours) {
-  const text = String(hours ?? "");
-  const match = text.match(
-    /(\d{1,2})(?:h|:)(\d{2})?h?\s*(?:às|as|a|-)\s*(\d{1,2})(?:h|:)(\d{2})?/i
-  );
-  // Só o primeiro trecho (antes de "|") é editável aqui; dias vêm do mesmo
-  // leitor usado para calcular "aberto agora".
-  const firstSegment = text.split("|")[0];
-  const firstDigit = firstSegment.search(/\d/);
-  const dayText =
-    firstDigit === -1 ? "" : firstSegment.slice(0, firstDigit).replace(/[:\s]+$/, "");
-  const dayIndexes = dayText.trim() ? parseOpeningDays(dayText) : [];
-  // WEEK_DAYS começa na segunda; Date.getDay() começa no domingo.
-  const selectedDays = WEEK_DAYS.filter((_, index) =>
-    dayIndexes.includes((index + 1) % 7)
-  ).map((day) => day.id);
-
-  return {
-    days: selectedDays.length ? selectedDays : WEEK_DAYS.map((day) => day.id),
-    opensAt: match ? toTimeInput(match[1], match[2]) : "16:00",
-    closesAt: match ? toTimeInput(match[3], match[4]) : "01:00"
-  };
-}
-
-function formatBusinessHours({ days, opensAt, closesAt }) {
-  if (!days.length) {
-    return "Horário a confirmar";
-  }
-
-  const dayLabels = WEEK_DAYS.filter((day) => days.includes(day.id)).map(
-    (day) => day.label
-  );
-  const dayText = days.length === WEEK_DAYS.length ? "Todos os dias" : dayLabels.join(", ");
-  return `${dayText}: ${toHoursLabel(opensAt, "16:00")}-${toHoursLabel(closesAt, "01:00")}`;
-}
-
 export default function BusinessDashboard({
   bars,
   onBack,
   onDataChanged,
   onPreviewBar,
-  onLoginRequired
+  onLoginRequired,
+  onSignup
 }) {
   const { isAuthReady, session, user } = useAuth();
   const [access, setAccess] = useState({ memberships: [], claims: [] });
+  // Cadastros "Tenho um bar" desta conta (para mostrar "Em análise").
+  const [signups, setSignups] = useState([]);
   const [selectedBarId, setSelectedBarId] = useState("");
   const [managedData, setManagedData] = useState(null);
   const [activeTab, setActiveTab] = useState("dashboard");
@@ -342,6 +293,12 @@ export default function BusinessDashboard({
         return fetchBusinessAccess(user.id);
       }
     }
+
+    fetchMySignups(user.id)
+      .then((items) => {
+        if (isMounted) setSignups(items);
+      })
+      .catch(() => {});
 
     loadAccess()
       .then((nextAccessResult) => {
@@ -792,6 +749,13 @@ export default function BusinessDashboard({
               <h1>{t.claim.title}</h1>
               <p>{t.claim.copy}</p>
             </div>
+          </div>
+
+          <SignupEntryCard signup={signups[0]} onSignup={onSignup} />
+
+          <div className="claim-subheading">
+            <strong>{signupEntry.claimTitle}</strong>
+            <small>{signupEntry.claimCopy}</small>
           </div>
 
           {access.claims.length > 0 && (
@@ -1639,85 +1603,6 @@ function BusinessCoverImagePicker({ image, isUploading, onFileSelected, onUrlCha
   );
 }
 
-function BusinessHoursEditor({ value, onChange }) {
-  const [schedule, setSchedule] = useState(() => parseHours(value));
-
-  useEffect(() => {
-    setSchedule(parseHours(value));
-  }, [value]);
-
-  function updateSchedule(patch) {
-    setSchedule((currentSchedule) => {
-      const nextSchedule = { ...currentSchedule, ...patch };
-      onChange(formatBusinessHours(nextSchedule));
-      return nextSchedule;
-    });
-  }
-
-  function toggleDay(dayId) {
-    updateSchedule({
-      days: schedule.days.includes(dayId)
-        ? schedule.days.filter((id) => id !== dayId)
-        : [...schedule.days, dayId]
-    });
-  }
-
-  const allDaysSelected = schedule.days.length === WEEK_DAYS.length;
-
-  return (
-    <section className="business-hours-editor">
-      <div className="hours-editor-heading">
-        <div>
-          <span>{t.hours.title}</span>
-          <small>{formatBusinessHours(schedule)}</small>
-        </div>
-        <Clock3 size={20} aria-hidden="true" />
-      </div>
-
-      <div className="hours-days" role="group" aria-label={t.hours.daysAria}>
-        <button
-          className={allDaysSelected ? "is-active" : ""}
-          type="button"
-          onClick={() =>
-            updateSchedule({ days: allDaysSelected ? [] : WEEK_DAYS.map((day) => day.id) })
-          }
-        >
-          {t.hours.all}
-        </button>
-        {WEEK_DAYS.map((day) => (
-          <button
-            className={schedule.days.includes(day.id) ? "is-active" : ""}
-            type="button"
-            key={day.id}
-            onClick={() => toggleDay(day.id)}
-          >
-            {day.label}
-          </button>
-        ))}
-      </div>
-
-      <div className="hours-time-fields">
-        <label>
-          <span>{t.hours.opens}</span>
-          <input
-            type="time"
-            value={schedule.opensAt}
-            onChange={(event) => updateSchedule({ opensAt: event.target.value })}
-          />
-        </label>
-        <label>
-          <span>{t.hours.closes}</span>
-          <input
-            type="time"
-            value={schedule.closesAt}
-            onChange={(event) => updateSchedule({ closesAt: event.target.value })}
-          />
-        </label>
-      </div>
-    </section>
-  );
-}
-
 // Foto opcional da promoção/evento: vira o fundo do story no app.
 function StoryPhotoField({ barId, value, onChange, onFeedback }) {
   const inputRef = useRef(null);
@@ -1879,5 +1764,41 @@ function TimedItemsEditor({ items, kind, barId, onAdd, onFeedback, onRemove, onU
         {isEvent ? t.timed.newEvent : t.timed.newPromo}
       </button>
     </div>
+  );
+}
+
+// Cartão do topo da tela "Administre seu bar": leva ao cadastro "Tenho um bar"
+// ou mostra que o cadastro está em análise / foi recusado.
+function SignupEntryCard({ signup, onSignup }) {
+  const isPending = signup?.status === "pending";
+  const isRejected = signup?.status === "rejected";
+
+  return (
+    <button
+      className={`signup-entry-card${isPending ? " is-pending" : ""}`}
+      type="button"
+      onClick={onSignup}
+    >
+      <span className="signup-entry-icon">
+        {isPending ? <Clock3 size={22} aria-hidden="true" /> : <Plus size={22} aria-hidden="true" />}
+      </span>
+      <span>
+        <strong>
+          {isPending
+            ? `${signup.barName}: ${signupStatus.pendingTitle.toLowerCase()}`
+            : isRejected
+              ? signupStatus.rejectedTitle
+              : signupEntry.title}
+        </strong>
+        <small>
+          {isPending
+            ? signupStatus.pendingKicker
+            : isRejected
+              ? signupStatus.rejectedCopy
+              : signupEntry.copy}
+        </small>
+      </span>
+      {!isPending && <em>{isRejected ? signupStatus.sendAgain : signupEntry.button}</em>}
+    </button>
   );
 }
