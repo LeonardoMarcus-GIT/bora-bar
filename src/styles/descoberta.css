@@ -138,13 +138,14 @@
 /* ---------- Hoje em <cidade> ---------- */
 .today-strip .home-section-title { margin-top: 22px; }
 
-/* Baralho: o cartão da frente ocupa a largura menos a "pilha" que aparece à direita. */
+/* Baralho centrado: o cartão da frente ocupa a largura menos a "pilha", que
+   aparece dos dois lados (um cartão à direita, o seguinte à esquerda). */
 .today-deck {
   position: relative;
   aspect-ratio: 16 / 9.4;
-  width: calc(100% - 46px);
+  width: calc(100% - 28px);
   max-width: 420px;
-  margin-bottom: 4px;
+  margin: 0 auto 4px;
   touch-action: pan-y;
   user-select: none;
   -webkit-user-select: none;
@@ -190,9 +191,9 @@
   display: flex;
   justify-content: center;
   gap: 5px;
-  width: calc(100% - 46px);
+  width: calc(100% - 28px);
   max-width: 420px;
-  margin-top: 16px;
+  margin: 16px auto 0;
 }
 
 .today-dots i {
@@ -544,7 +545,7 @@
   .craving-chip { padding: 0 12px; font-size: 0.8rem; }
   .view-toggle button { padding: 0 9px; }
   .home-page .location-summary { font-size: 0.76rem; }
-  .today-deck, .today-dots { width: calc(100% - 40px); }
+  .today-deck, .today-dots { width: calc(100% - 24px); }
 }
 
 /* Etiquetas do cartão (item, promoção, contagem) usam também o espaço embaixo do

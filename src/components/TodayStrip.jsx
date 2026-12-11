@@ -69,8 +69,9 @@ const SWIPE_VELOCITY = 0.45; // px por ms
 const DRAG_START = 6; // px antes de decidir se é arraste ou toque
 
 // Posição de cada cartão no baralho. f = 0 é o da frente; f > 0 estão atrás
-// (deslocados para a direita, menores e levemente girados); f < 0 saiu pela esquerda.
-function getCardStyle(f) {
+// (menores e levemente girados); f < 0 saiu pela esquerda. side = 1 ou -1: os de
+// trás aparecem alternados à direita e à esquerda, para o baralho ficar centrado.
+function getCardStyle(f, side = 1) {
   if (f > STACK_DEPTH + 0.5 || f < -1.5) {
     return { visibility: "hidden", transform: `translateX(${f < 0 ? -120 : 0}%)`, zIndex: 0 };
   }
@@ -84,7 +85,7 @@ function getCardStyle(f) {
   }
   const depth = Math.min(f, STACK_DEPTH);
   return {
-    transform: `translateX(${depth * 17}px) rotate(${depth * 2.5}deg) scale(${1 - depth * 0.08})`,
+    transform: `translateX(${side * depth * 17}px) rotate(${side * depth * 2.5}deg) scale(${1 - depth * 0.08})`,
     zIndex: 50 - Math.round(f * 10),
     "--dim": Math.min(depth * 0.22, 0.6)
   };
@@ -222,7 +223,8 @@ export default function TodayStrip({ bars, city, now, onSelectBar }) {
         {items.map((item, i) => {
           const Icon = item.kind === "show" ? Music : BadgePercent;
           const offset = i - current;
-          const style = getCardStyle(offset + progress);
+          // Cada cartão fica sempre do mesmo lado da pilha (alterna pelo índice).
+          const style = getCardStyle(offset + progress, i % 2 === 0 ? 1 : -1);
           const isFront = offset === 0;
           const isHidden = style.visibility === "hidden";
           return (
