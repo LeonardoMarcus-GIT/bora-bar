@@ -22,6 +22,8 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import BarAddressFields from "../components/BarAddressFields.jsx";
+import BillingCard from "../components/BillingCard.jsx";
+import { fetchBarSubscription } from "../services/billingService.js";
 import BusinessHoursEditor from "../components/BusinessHoursEditor.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 import { geocodeAddress } from "../services/addressService.js";
@@ -221,6 +223,8 @@ export default function BusinessDashboard({
   const [activeTab, setActiveTab] = useState("dashboard");
   const [metrics, setMetrics] = useState({ available: false, days: 30, totals: {} });
   const [dailyViews, setDailyViews] = useState([]);
+  const [subscription, setSubscription] = useState(null);
+  const [billingKey, setBillingKey] = useState(0);
   // Aviso rápido da visão geral (não é apagado quando a lista de bares recarrega).
   const [toast, setToast] = useState({ text: "", id: 0 });
   const [isLoading, setIsLoading] = useState(true);
@@ -413,6 +417,18 @@ export default function BusinessDashboard({
       isMounted = false;
     };
   }, [selectedBarId]);
+
+  // Mensalidade do bar (cartão "Faltam X dias" / "Pagar agora" na Visão geral).
+  useEffect(() => {
+    let isMounted = true;
+    setSubscription(null);
+    fetchBarSubscription(selectedBarId).then((next) => {
+      if (isMounted) setSubscription(next);
+    });
+    return () => {
+      isMounted = false;
+    };
+  }, [selectedBarId, billingKey]);
 
   async function handleClaimSubmit(event) {
     event.preventDefault();
@@ -933,6 +949,15 @@ export default function BusinessDashboard({
 
             {activeTab === "dashboard" && (
               <BusinessOverview
+                billing={
+                  <BillingCard
+                    key={selectedBarId}
+                    subscription={subscription}
+                    barName={managedData.bar.name}
+                    onChanged={() => setBillingKey((value) => value + 1)}
+                  />
+                }
+                billingFirst={subscription?.status === "overdue" || subscription?.status === "expired"}
                 dailyViews={dailyViews}
                 data={managedData}
                 isSaving={isSaving}
@@ -1290,6 +1315,8 @@ export default function BusinessDashboard({
 // Visão geral do painel (visual da Versão 3 "Bolso"): capa com status automático,
 // "Promoção de hoje" publicada em um toque, números grandes, visitas da semana e atalhos.
 function BusinessOverview({
+  billing,
+  billingFirst,
   dailyViews,
   data,
   isSaving,
@@ -1361,6 +1388,7 @@ function BusinessOverview({
 
   return (
     <div className="business-overview pnl">
+      {billingFirst && billing}
       <section
         className="pnl-hero"
         style={data.bar.image ? { backgroundImage: `url(${data.bar.image})` } : undefined}
@@ -1384,6 +1412,8 @@ function BusinessOverview({
           </div>
         </div>
       </section>
+
+      {!billingFirst && billing}
 
       <section className="pnl-card pnl-promo">
         <h2><Tag size={18} aria-hidden="true" /> {t.overview.quickPromoTitle}</h2>

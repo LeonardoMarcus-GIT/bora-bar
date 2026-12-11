@@ -1,0 +1,318 @@
+/* Mensalidade (11/12/2026): cartão do painel do dono (bill-) e aba Financeiro
+   do admin (fin-). Visual Bolso: cinza, coral, cantos grandes. */
+
+/* ---------- Cartão do dono ---------- */
+.bill-card {
+  display: grid;
+  gap: 10px;
+  border-color: rgba(255, 113, 91, 0.35);
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgba(255, 113, 91, 0.14), transparent 60%),
+    var(--card);
+}
+
+.bill-card.is-ok {
+  border-color: rgba(66, 184, 115, 0.3);
+  background: var(--card);
+}
+
+.bill-card.is-alert {
+  border-color: rgba(255, 113, 91, 0.7);
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgba(255, 113, 91, 0.22), transparent 65%),
+    var(--card);
+}
+
+.bill-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--coral);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.bill-card.is-ok .bill-kicker { color: var(--leaf); }
+
+.pnl .bill-title,
+.bill-title {
+  display: block;
+  margin: 0;
+  font-size: clamp(1.45rem, 6.4vw, 1.9rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.bill-copy {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+
+.bill-progress {
+  display: block;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.bill-progress i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--coral);
+  transition: width 0.6s var(--ease-out);
+}
+
+.bill-card .bill-cta {
+  width: 100%;
+  margin-top: 4px;
+  text-decoration: none;
+}
+
+.bill-note {
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.bill-message {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(66, 184, 115, 0.14);
+  color: #bfe9cf;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.bill-message.is-error {
+  background: rgba(255, 113, 91, 0.16);
+  color: var(--coral-soft);
+}
+
+.bill-form {
+  display: grid;
+  gap: 12px;
+  margin-top: 4px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--bg);
+}
+
+.bill-form label {
+  display: grid;
+  gap: 6px;
+}
+
+.bill-form label span {
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.bill-form input {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem; /* 16px: o iPhone não dá zoom ao tocar */
+}
+
+.bill-form small {
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+.bill-actions {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 8px;
+}
+
+.bill-actions button { width: 100%; }
+
+/* ---------- Admin: aba Financeiro ---------- */
+.fin-summary {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.fin-tile {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--card);
+}
+
+.fin-tile span {
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.fin-tile strong {
+  font-size: clamp(1.2rem, 5.6vw, 1.6rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+
+.fin-tile small {
+  color: var(--muted);
+  font-size: 0.74rem;
+}
+
+.fin-tile.is-main strong { color: var(--coral); }
+
+.fin-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0 4px;
+  padding: 0;
+  list-style: none;
+}
+
+.fin-counts button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  color: #d0c9c1;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.fin-counts button.is-active {
+  border-color: var(--coral);
+  color: var(--ink);
+}
+
+.fin-counts b { color: var(--ink); }
+
+.fin-list {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fin-row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--card);
+}
+
+.fin-row > img {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  object-fit: cover;
+  background: var(--bg);
+}
+
+.fin-row-main {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.fin-row-main strong {
+  overflow: hidden;
+  font-size: 0.95rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fin-row-main small {
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+.fin-pill {
+  justify-self: end;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #d0c9c1;
+  font-size: 0.72rem;
+  font-style: normal;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.fin-pill.is-active { background: rgba(66, 184, 115, 0.16); color: #8fdcad; }
+.fin-pill.is-trial { background: rgba(255, 255, 255, 0.1); color: var(--ink); }
+.fin-pill.is-overdue,
+.fin-pill.is-expired { background: rgba(255, 113, 91, 0.18); color: var(--coral-soft); }
+
+.fin-row-tools {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.fin-row-tools a,
+.fin-row-tools button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: #d0c9c1;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.fin-row-tools a.is-charge {
+  border-color: rgba(66, 184, 115, 0.45);
+  color: #8fdcad;
+}
+
+.fin-row-tools button:disabled { opacity: 0.6; cursor: wait; }
+
+.fin-note {
+  margin: 10px 2px 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+@media (min-width: 760px) {
+  .fin-summary { grid-template-columns: repeat(2, minmax(0, 260px)); }
+}

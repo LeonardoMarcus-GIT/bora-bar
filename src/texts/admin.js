@@ -69,7 +69,7 @@ export const bars = {
 export const entry = {
   // Botão na tela de perfil, só para o admin.
   title: "Admin do Bora Bar",
-  copy: "Aprovar cadastros e escolher quem aparece no guia",
+  copy: "Aprovar cadastros, escolher quem aparece no guia e ver as mensalidades",
   pending: (count) => (count === 1 ? "1 pedido" : `${count} pedidos`)
 };
 

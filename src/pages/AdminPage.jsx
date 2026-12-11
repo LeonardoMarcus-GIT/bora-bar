@@ -22,7 +22,13 @@ import {
   setBarListed,
   slugify
 } from "../services/adminService.js";
+import {
+  adminSetBilling,
+  fetchBillingOverview,
+  formatMoney
+} from "../services/billingService.js";
 import * as t from "../texts/admin.js";
+import { admin as bt } from "../texts/billing.js";
 
 // wa.me precisa do 55 na frente; o dono digita só DDD + número.
 function whatsappUrl(phone) {
@@ -35,6 +41,8 @@ export default function AdminPage({ onBack, onLoginRequired, onBarsChanged }) {
   const { isAuthReady, user } = useAuth();
   const [isAdmin, setIsAdmin] = useState(null);
   const [data, setData] = useState(null);
+  // undefined = carregando; null = cobrança ainda não ligada no banco.
+  const [billing, setBilling] = useState(undefined);
   const [loadError, setLoadError] = useState(false);
   const [activeTab, setActiveTab] = useState("requests");
   const [busyId, setBusyId] = useState("");
@@ -46,6 +54,12 @@ export default function AdminPage({ onBack, onLoginRequired, onBarsChanged }) {
 
   const load = useCallback(async () => {
     setLoadError(false);
+    fetchBillingOverview()
+      .then(setBilling)
+      .catch((error) => {
+        console.warn("Não foi possível carregar o financeiro.", error);
+        setBilling(null);
+      });
     try {
       setData(await fetchAdminOverview());
     } catch (error) {
@@ -197,9 +211,29 @@ export default function AdminPage({ onBack, onLoginRequired, onBarsChanged }) {
             {t.tabs.bars}
             <b className="adm-count is-muted">{data.bars.length}</b>
           </button>
+          <button
+            className={activeTab === "finance" ? "is-active" : ""}
+            type="button"
+            onClick={() => setActiveTab("finance")}
+          >
+            {bt.tab}
+            {billing?.bars.some((bar) => bar.status === "overdue") && (
+              <b className="adm-count">
+                {billing.bars.filter((bar) => bar.status === "overdue").length}
+              </b>
+            )}
+          </button>
         </nav>
 
-        {activeTab === "requests" ? (
+        {activeTab === "finance" ? (
+          <FinanceTab
+            billing={billing}
+            busyId={busyId}
+            onAction={(bar, action) =>
+              runAction(bar.barId, () => adminSetBilling(bar.barId, action), bt.saved(bar.name))
+            }
+          />
+        ) : activeTab === "requests" ? (
           <div className="adm-sections">
             <section className="adm-section">
               <h2>{t.signups.title}</h2>
@@ -496,5 +530,124 @@ function ClaimCard({ claim, isBusy, onApprove, onReject }) {
         )}
       </div>
     </article>
+  );
+}
+
+const FINANCE_ORDER = ["overdue", "trial", "expired", "active", "courtesy"];
+
+function FinanceTab({ billing, busyId, onAction }) {
+  const [filter, setFilter] = useState("all");
+
+  if (billing === undefined) {
+    return <p className="adm-empty">{t.page.loading}</p>;
+  }
+
+  if (billing === null) {
+    return <p className="adm-empty">{bt.notReady}</p>;
+  }
+
+  const month = new Date().toLocaleDateString("pt-BR", { month: "long" });
+  const counts = Object.fromEntries(
+    FINANCE_ORDER.map((status) => [status, billing.bars.filter((bar) => bar.status === status).length])
+  );
+  const bars = billing.bars
+    .filter((bar) => filter === "all" || bar.status === filter)
+    .sort(
+      (a, b) =>
+        FINANCE_ORDER.indexOf(a.status) - FINANCE_ORDER.indexOf(b.status) ||
+        (a.status === "trial" ? a.trialDaysLeft - b.trialDaysLeft : 0) ||
+        b.overdueDays - a.overdueDays ||
+        a.name.localeCompare(b.name, "pt-BR")
+    );
+
+  function detail(bar) {
+    if (bar.status === "trial") return bt.detail.trial(bar.trialDaysLeft, bar.hasSubscription);
+    if (bar.status === "active" && bar.isInTrial && !bar.lastPaidAt && !bar.isCanceled) {
+      return bt.detail.subscribedInTrial(bar.trialEndsAt);
+    }
+    if (bar.status === "active") return bt.detail.active(bar.nextDueDate, bar.isCanceled);
+    if (bar.status === "overdue") return bt.detail.overdue(bar.overdueDays, bar.isHiddenByBilling);
+    return bt.detail[bar.status] ?? "";
+  }
+
+  return (
+    <section className="adm-section">
+      <h2>{bt.title}</h2>
+      <div className="fin-summary">
+        <div className="fin-tile is-main">
+          <span>{bt.received(month)}</span>
+          <strong>{formatMoney(billing.receivedThisMonth)}</strong>
+          <small>{bt.payments(billing.paymentsThisMonth)}</small>
+        </div>
+        <div className="fin-tile">
+          <span>{bt.expected}</span>
+          <strong>{formatMoney(billing.expectedMonthly)}</strong>
+          <small>{bt.expectedHint}</small>
+        </div>
+      </div>
+
+      <ul className="fin-counts">
+        {FINANCE_ORDER.filter((status) => counts[status] > 0).map((status) => (
+          <li key={status}>
+            <button
+              type="button"
+              className={filter === status ? "is-active" : ""}
+              aria-pressed={filter === status}
+              onClick={() => setFilter(filter === status ? "all" : status)}
+            >
+              {bt.counts[status]} <b>{counts[status]}</b>
+            </button>
+          </li>
+        ))}
+      </ul>
+
+      {bars.length === 0 ? (
+        <p className="adm-empty">{bt.empty}</p>
+      ) : (
+        <ul className="fin-list">
+          {bars.map((bar) => {
+            const phone = whatsappUrl(bar.phone);
+            const canCharge = phone && (bar.status === "overdue" || bar.status === "expired");
+            return (
+              <li className="fin-row" key={bar.barId}>
+                <img src={bar.image} alt="" loading="lazy" />
+                <div className="fin-row-main">
+                  <strong>{bar.name}</strong>
+                  <small>{detail(bar)}</small>
+                </div>
+                <em className={`fin-pill is-${bar.status}`}>{bt.pill[bar.status]}</em>
+                <div className="fin-row-tools">
+                  {canCharge && (
+                    <a
+                      className="is-charge"
+                      href={`${phone}?text=${encodeURIComponent(bt.chargeMessage(bar.name, bar.price, bar.invoiceUrl))}`}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      <MessageCircle size={14} aria-hidden="true" /> {bt.charge}
+                    </a>
+                  )}
+                  {bar.status === "courtesy" ? (
+                    <button type="button" disabled={busyId === bar.barId} onClick={() => onAction(bar, "charge")}>
+                      {bt.setCharge}
+                    </button>
+                  ) : (
+                    <button type="button" disabled={busyId === bar.barId} onClick={() => onAction(bar, "courtesy")}>
+                      {bt.setCourtesy}
+                    </button>
+                  )}
+                  {bar.status !== "active" && bar.status !== "overdue" && (
+                    <button type="button" disabled={busyId === bar.barId} onClick={() => onAction(bar, "trial")}>
+                      {bt.setTrial}
+                    </button>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <p className="fin-note">{bt.sandboxNote}</p>
+    </section>
   );
 }
