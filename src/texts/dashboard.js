@@ -30,7 +30,6 @@ export const messages = {
   claimDuplicate: "Já existe uma solicitação em análise para esse bar.",
   claimFailed: "Não foi possível enviar a solicitação agora.",
   coverReady: "Foto pronta. Salve o perfil público para publicar a alteração.",
-  storyPhotoReady: "Foto pronta. Toque em Salvar para publicar no story.",
   invalidImageType: "Escolha uma imagem JPG, PNG ou WebP.",
   imageTooLarge: "A imagem deve ter no máximo 8 MB.",
   imageFailed: "Não foi possível enviar a imagem agora. Tente novamente.",
@@ -115,11 +114,9 @@ export const timed = {
   promoPublished: "Promoção publicada",
   newEvent: "Novo evento",
   newPromo: "Nova promoção",
-  photo: "Foto do story (opcional)",
-  photoHint: "Aparece em tela cheia nos stories do app e sai sozinha 8 horas depois de enviada. Use uma foto em pé, do prato, do drink ou do palco.",
-  choosePhoto: "Tirar ou escolher foto",
-  changePhoto: "Trocar foto",
-  removePhoto: "Remover foto",
+  // Chave de cada promoção/evento: entra ou não nos stories do app.
+  promoInStory: "Aparece nos stories no dia",
+  eventInStory: "Aparece nos stories no dia",
   // Datas e horários (components/ScheduleFields.jsx).
   repeatWeekly: "Toda semana",
   oneDate: "Uma data",
@@ -200,8 +197,10 @@ export const overview = {
   quickPromoPublishing: "Publicando...",
   quickPromoPreview: "Aparece assim no app:",
   quickPromoNone: "Nenhuma promoção no ar agora. Publique uma e ela entra nos stories do app.",
-  quickPromoHint: "Fica no ar até 23h59 de hoje. Para outra data ou foto, use a aba Promoções.",
+  quickPromoHint: "Fica no ar até 23h59 de hoje. Para outra data ou para repetir toda semana, use a aba Promoções.",
+  quickPromoStory: "Publicar também nos stories",
   quickPromoPublished: "Promoção publicada. Já aparece no app.",
+  quickPromoPublishedStory: "Promoção publicada. Já aparece no app e nos stories.",
   promoEnded: "Promoção encerrada.",
   endPromo: "Encerrar",
   dailyTitle: "Visitas por dia",
@@ -225,4 +224,24 @@ export const hours = {
   all: "Todos",
   opens: "Abre",
   closes: "Fecha"
+};
+
+// Pergunta ao salvar promoção/evento de hoje (components/StoryPublishSheet.jsx).
+export const storyPublish = {
+  title: "Publicar nos stories?",
+  copySingle: "É para hoje. Nos stories do app vai aparecer assim, com a foto do seu bar:",
+  copyMany: "Estes são para hoje. Marque o que vai para os stories do app, com a foto do seu bar:",
+  yes: "Sim, publicar nos stories",
+  no: "Não, só salvar",
+  saveMany: (count) => (count ? `Salvar e publicar ${count} nos stories` : "Salvar sem stories"),
+  noneMany: "Não publicar nenhum",
+  saving: "Salvando...",
+  hint: "Dá para mudar depois na chave \"Aparece nos stories\" de cada item.",
+  toggleAria: (title) => `Publicar ${title} nos stories`,
+  previewAria: "Prévia do story",
+  kickerPromo: "Promoção de hoje",
+  kickerEventToday: "Hoje tem",
+  kickerEventSoon: "Vem aí",
+  savedWithStory: "Salvo. Já aparece no app e nos stories.",
+  savedNoStory: "Salvo. Já aparece no app, fora dos stories."
 };

@@ -28,9 +28,11 @@ import BusinessHoursEditor from "../components/BusinessHoursEditor.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 import { geocodeAddress } from "../services/addressService.js";
 import { fetchBarDailyViews, fetchBarMetrics } from "../services/analyticsService.js";
-import { uploadBusinessCoverImage, uploadBusinessStoryImage } from "../services/businessImageService.js";
+import { uploadBusinessCoverImage } from "../services/businessImageService.js";
+import StoryPublishSheet from "../components/StoryPublishSheet.jsx";
 import { getOpenStatus } from "../utils/openingHours.js";
-import { getPromotionTiming } from "../utils/schedule.js";
+import { describeRecurring, getPromotionTiming } from "../utils/schedule.js";
+import { formatEventWhen } from "../utils/format.js";
 import { DateTimeFields, WeekdayScheduleFields } from "../components/ScheduleFields.jsx";
 import { VIBES } from "../utils/vibes.js";
 import { CountUp } from "../components/TextEffects.jsx";
@@ -101,6 +103,8 @@ function emptyPromotion() {
     dailyEnd: "20:00",
     startsAt: nextHalfHourInput(),
     endsAt: "",
+    inStory: true,
+    isNew: true,
     isActive: true
   };
 }
@@ -115,6 +119,8 @@ function emptyEvent() {
     startsAt: nextHalfHourInput(),
     endsAt: "",
     price: "",
+    inStory: true,
+    isNew: true,
     isActive: true
   };
 }
@@ -206,6 +212,45 @@ function toSavedPromotion(promotion) {
   };
 }
 
+// Promoção/evento novo que entra nos stories agora (promoção de hoje, evento de
+// hoje ou de amanhã): ao salvar, o painel pergunta "Publicar nos stories?".
+// Promoção "Toda semana" conta se hoje é um dos dias dela.
+function getStoryCandidate(item, kind, now = new Date()) {
+  if (!item.isNew || !item.isActive || !item.title.trim()) return null;
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const endOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  const base = { id: item.id, title: item.title.trim(), line: item.description.trim() };
+
+  if (kind === "event") {
+    const startsAt = new Date(item.startsAt);
+    if (Number.isNaN(startsAt.getTime())) return null;
+    const endOfTomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 2);
+    const endsAt = item.endsAt ? new Date(item.endsAt) : new Date(startsAt.getTime() + 4 * 3600000);
+    if (startsAt >= endOfTomorrow || endsAt < now) return null;
+    return {
+      ...base,
+      kicker: startsAt < endOfToday ? t.storyPublish.kickerEventToday : t.storyPublish.kickerEventSoon,
+      line: [formatEventWhen(startsAt.toISOString(), now), base.line].filter(Boolean).join(" · ")
+    };
+  }
+
+  if (item.repeats) {
+    if (!(item.weekdays ?? []).map(Number).includes(now.getDay())) return null;
+    return {
+      ...base,
+      kicker: t.storyPublish.kickerPromo,
+      line: [describeRecurring(item), base.line].filter(Boolean).join(" · ")
+    };
+  }
+
+  const startsAt = item.startsAt ? new Date(item.startsAt) : startOfToday;
+  const endsAt = item.endsAt
+    ? new Date(item.endsAt)
+    : new Date(startsAt.getFullYear(), startsAt.getMonth(), startsAt.getDate(), 23, 59);
+  if (Number.isNaN(startsAt.getTime()) || startsAt >= endOfToday || endsAt < now) return null;
+  return { ...base, kicker: t.storyPublish.kickerPromo };
+}
+
 function getClaimStatusLabel(status) {
   return t.claimStatus[status] ?? t.claimStatus.pending;
 }
@@ -235,6 +280,8 @@ export default function BusinessDashboard({
   const [isSaving, setIsSaving] = useState(false);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [feedback, setFeedback] = useState("");
+  // Pergunta "Publicar nos stories?" aberta: { tab, items }.
+  const [storyQuestion, setStoryQuestion] = useState(null);
   const [setupError, setSetupError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const [claim, setClaim] = useState({
@@ -607,7 +654,7 @@ export default function BusinessDashboard({
   }
 
   // "Promoção de hoje": começa agora e vale até 23h59 de hoje.
-  function publishQuickPromotion(title) {
+  function publishQuickPromotion(title, inStory = true) {
     const now = new Date();
     const endOfDay = new Date(now);
     endOfDay.setHours(23, 59, 0, 0);
@@ -618,13 +665,15 @@ export default function BusinessDashboard({
         {
           ...emptyPromotion(),
           title,
+          inStory,
+          isNew: false,
           repeats: false,
           weekdays: [],
           startsAt: toDateTimeInput(now.toISOString()),
           endsAt: toDateTimeInput(endOfDay.toISOString())
         }
       ],
-      t.overview.quickPromoPublished
+      inStory ? t.overview.quickPromoPublishedStory : t.overview.quickPromoPublished
     );
   }
 
@@ -637,9 +686,43 @@ export default function BusinessDashboard({
     );
   }
 
-  async function saveCurrentTab() {
+  // storyChoice: ids que o dono escolheu publicar nos stories (null = ainda não perguntou).
+  async function saveCurrentTab(storyChoice = null) {
     if (!managedData) {
       return;
+    }
+
+    const isTimedTab = activeTab === "promotions" || activeTab === "events";
+    let timedList = isTimedTab ? managedData[activeTab] : [];
+
+    if (activeTab === "promotions") {
+      const missingDays = timedList.some(
+        (promotion) => promotion.repeats && promotion.title.trim() && !promotion.weekdays?.length
+      );
+      if (missingDays) {
+        setFeedback(t.timed.pickDaysToSave);
+        return;
+      }
+    }
+
+    if (isTimedTab) {
+      const kind = activeTab === "events" ? "event" : "promotion";
+      const candidates = timedList
+        .map((item) => getStoryCandidate(item, kind))
+        .filter(Boolean);
+
+      if (candidates.length && !storyChoice) {
+        setFeedback("");
+        setStoryQuestion({ tab: activeTab, items: candidates });
+        return;
+      }
+
+      if (storyChoice) {
+        const askedIds = new Set(candidates.map((item) => item.id));
+        timedList = timedList.map((item) =>
+          askedIds.has(item.id) ? { ...item, inStory: storyChoice.has(item.id) } : item
+        );
+      }
     }
 
     setIsSaving(true);
@@ -678,28 +761,31 @@ export default function BusinessDashboard({
       }
 
       if (activeTab === "promotions") {
-        const missingDays = managedData.promotions.some(
-          (promotion) => promotion.repeats && promotion.title.trim() && !promotion.weekdays?.length
-        );
-        if (missingDays) {
-          setFeedback(t.timed.pickDaysToSave);
-          return;
-        }
         await replaceManagedPromotions(
           selectedBarId,
-          managedData.promotions.map(toSavedPromotion)
+          timedList.map(toSavedPromotion)
         );
       }
 
       if (activeTab === "events") {
         await replaceManagedEvents(
           selectedBarId,
-          managedData.events.map((item) => ({
+          timedList.map((item) => ({
             ...item,
             startsAt: toIsoDate(item.startsAt),
             endsAt: toIsoDate(item.endsAt)
           }))
         );
+      }
+
+      if (isTimedTab) {
+        // Depois de salvo, nada é "novo": a pergunta não aparece de novo.
+        const savedTab = activeTab;
+        const savedList = timedList.map((item) => ({ ...item, isNew: false }));
+        setManagedData((currentData) => ({ ...currentData, [savedTab]: savedList }));
+        if (storyChoice) {
+          successMessage = storyChoice.size ? t.storyPublish.savedWithStory : t.storyPublish.savedNoStory;
+        }
       }
 
       setFeedback(successMessage);
@@ -708,6 +794,7 @@ export default function BusinessDashboard({
       setFeedback(t.messages.saveFailed);
     } finally {
       setIsSaving(false);
+      setStoryQuestion(null);
     }
   }
 
@@ -1297,7 +1384,7 @@ export default function BusinessDashboard({
                 <button
                   className="primary-action"
                   type="button"
-                  onClick={saveCurrentTab}
+                  onClick={() => saveCurrentTab()}
                   disabled={isSaving}
                 >
                   <Save size={18} aria-hidden="true" />
@@ -1305,6 +1392,17 @@ export default function BusinessDashboard({
                 </button>
                 {feedback && <p className="form-feedback">{feedback}</p>}
               </div>
+            )}
+
+            {storyQuestion && (
+              <StoryPublishSheet
+                items={storyQuestion.items}
+                barImage={managedData.bar.image}
+                barName={managedData.bar.name}
+                isSaving={isSaving}
+                onConfirm={(ids) => saveCurrentTab(ids)}
+                onCancel={() => !isSaving && setStoryQuestion(null)}
+              />
             )}
 
             {activeTab === "dashboard" && toast.text && (
@@ -1334,6 +1432,7 @@ function BusinessOverview({
   onQuickPromotion
 }) {
   const [quickTitle, setQuickTitle] = useState("");
+  const [quickInStory, setQuickInStory] = useState(true);
   const checks = [
     { label: t.overview.checks.photo, done: Boolean(data.bar.image && data.bar.description) },
     { label: t.overview.checks.contact, done: Boolean(data.bar.address && data.bar.phone) },
@@ -1387,7 +1486,7 @@ function BusinessOverview({
     event.preventDefault();
     const title = quickTitle.trim();
     if (!title) return;
-    if (await onQuickPromotion(title)) setQuickTitle("");
+    if (await onQuickPromotion(title, quickInStory)) setQuickTitle("");
   }
 
   return (
@@ -1447,6 +1546,14 @@ function BusinessOverview({
             {isSaving ? t.overview.quickPromoPublishing : t.overview.quickPromoPublish}
           </button>
         </form>
+        <label className="pnl-story-check">
+          <input
+            type="checkbox"
+            checked={quickInStory}
+            onChange={(event) => setQuickInStory(event.target.checked)}
+          />
+          <span>{t.overview.quickPromoStory}</span>
+        </label>
         {quickTitle.trim() && (
           <p className="pnl-preview">
             {t.overview.quickPromoPreview} <strong>{quickTitle.trim()}</strong>
@@ -1637,66 +1744,6 @@ function BusinessCoverImagePicker({ image, isUploading, onFileSelected, onUrlCha
   );
 }
 
-// Foto opcional da promoção/evento: vira o fundo do story no app.
-function StoryPhotoField({ barId, value, onChange, onFeedback }) {
-  const inputRef = useRef(null);
-  const [isUploading, setIsUploading] = useState(false);
-
-  async function handleFile(event) {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file || !barId) return;
-
-    setIsUploading(true);
-    onFeedback?.("");
-
-    try {
-      onChange(await uploadBusinessStoryImage(barId, file));
-      onFeedback?.(t.messages.storyPhotoReady);
-    } catch (error) {
-      onFeedback?.(
-        error?.message === "INVALID_IMAGE_TYPE"
-          ? t.messages.invalidImageType
-          : error?.message === "IMAGE_TOO_LARGE"
-            ? t.messages.imageTooLarge
-            : t.messages.imageFailed
-      );
-    } finally {
-      setIsUploading(false);
-    }
-  }
-
-  return (
-    <div className="story-photo-field">
-      <div className="story-photo-preview">
-        {value ? <img src={value} alt="" /> : <Image size={22} aria-hidden="true" />}
-      </div>
-      <div className="story-photo-copy">
-        <span>{t.timed.photo}</span>
-        <small>{t.timed.photoHint}</small>
-        <div className="story-photo-actions">
-          <button className="secondary-action" type="button" onClick={() => inputRef.current?.click()} disabled={isUploading}>
-            <Upload size={16} aria-hidden="true" />
-            {isUploading ? t.cover.uploading : value ? t.timed.changePhoto : t.timed.choosePhoto}
-          </button>
-          {value && (
-            <button className="story-photo-remove" type="button" onClick={() => onChange("")}>
-              {t.timed.removePhoto}
-            </button>
-          )}
-        </div>
-      </div>
-      <input
-        ref={inputRef}
-        className="visually-hidden"
-        type="file"
-        accept="image/jpeg,image/png,image/webp"
-        onChange={handleFile}
-      />
-    </div>
-  );
-}
-
 function TimedItemsEditor({ items, kind, barId, onAdd, onFeedback, onRemove, onUpdate }) {
   const isEvent = kind === "event";
 
@@ -1730,13 +1777,6 @@ function TimedItemsEditor({ items, kind, barId, onAdd, onFeedback, onRemove, onU
             }
             placeholder={t.common.optionalDescription}
             rows={3}
-          />
-
-          <StoryPhotoField
-            barId={barId}
-            value={item.imageUrl ?? ""}
-            onChange={(imageUrl) => onUpdate(item.id, { imageUrl })}
-            onFeedback={onFeedback}
           />
 
           {isEvent ? (
@@ -1811,6 +1851,18 @@ function TimedItemsEditor({ items, kind, barId, onAdd, onFeedback, onRemove, onU
               }
             />
             <span>{isEvent ? t.timed.eventPublished : t.timed.promoPublished}</span>
+          </label>
+
+          <label className="publish-status-switch">
+            <input
+              type="checkbox"
+              checked={item.inStory !== false}
+              disabled={!item.isActive}
+              onChange={(event) =>
+                onUpdate(item.id, { inStory: event.target.checked })
+              }
+            />
+            <span>{isEvent ? t.timed.eventInStory : t.timed.promoInStory}</span>
           </label>
         </section>
       ))}

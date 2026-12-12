@@ -49,14 +49,17 @@ function isSoon(event, now = new Date()) {
   return !Number.isNaN(date.getTime()) && date < limit;
 }
 
-// Um story por bar com promoção valendo hoje ou evento de hoje/amanhã:
-// é o que o dono publica no painel. A foto da promoção/evento vira o fundo.
+// Um story por bar com promoção valendo hoje ou evento de hoje/amanhã que o dono
+// escolheu publicar nos stories (pergunta do painel ao salvar). O fundo é sempre a
+// foto do bar, com as informações por cima: nada de foto solta, estilo Instagram.
 function buildStories(bars) {
   return bars
     .map((bar) => {
       // A que se repete só entra no dia dela ("Toda terça, 18h às 20h").
       const promotions = bar.promotions?.length
-        ? bar.promotions.filter((promotion) => isPromotionForToday(promotion))
+        ? bar.promotions.filter(
+            (promotion) => promotion.inStory !== false && isPromotionForToday(promotion)
+          )
         : bar.promotion
           ? [{ id: "promo", title: bar.promotion, description: "" }]
           : [];
@@ -71,7 +74,7 @@ function buildStories(bars) {
             [bar.neighborhood, bar.openStatusDetail].filter(Boolean).join(" · ")
         })),
         ...(bar.events ?? [])
-          .filter((event) => isSoon(event))
+          .filter((event) => event.inStory !== false && isSoon(event))
           .slice(0, 2)
           .map((event) => {
             const badge = getEventBadge(event);
