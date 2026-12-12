@@ -1,9 +1,17 @@
-import { BadgePercent, Heart, Music, Timer, UtensilsCrossed } from "lucide-react";
+import { BadgePercent, CalendarClock, Heart, Music, Timer, UtensilsCrossed } from "lucide-react";
 import StatusBadge from "./StatusBadge.jsx";
 import { formatDistanceKm } from "../utils/geo.js";
 import { formatCurrency, formatEventWhen } from "../utils/format.js";
 import { isNewBar } from "../utils/freshness.js";
-import { formatMinutesLeft } from "../utils/promotionTime.js";
+import { formatMinutesLeft, getBarPromotions } from "../utils/promotionTime.js";
+import {
+  describeRecurring,
+  formatBadge,
+  getEventBadge,
+  getPromotionBadge,
+  getPromotionTiming,
+  isRecurring
+} from "../utils/schedule.js";
 import { barCard as t } from "../texts/app.js";
 
 // Cartão da lista: foto à esquerda, status, nome, distância/bairro/preço e,
@@ -17,6 +25,15 @@ export default function BarCard({ bar, isFavorite, onSelect, onToggleFavorite })
   const matchCount = bar.menuMatches?.length ?? 0;
   const isNew = isNewBar(bar);
   const promoTimeLeft = formatMinutesLeft(bar.promoMinutesLeft);
+  // Promoção que se repete: "Rolando agora", "Começa em 30 min" ou, fora do horário,
+  // quando ela vale ("Toda terça, 18h às 20h").
+  const mainPromotion = getBarPromotions(bar)[0];
+  const promoBadge = getPromotionBadge(mainPromotion);
+  const promoSchedule =
+    isRecurring(mainPromotion) && !getPromotionTiming(mainPromotion).isLive
+      ? describeRecurring(mainPromotion)
+      : "";
+  const eventBadge = nextEvent ? getEventBadge(nextEvent) : null;
   const meta = [
     bar.hasCoordinates ? formatDistanceKm(bar.distanceKm) : null,
     bar.neighborhood || bar.city,
@@ -79,17 +96,22 @@ export default function BarCard({ bar, isFavorite, onSelect, onToggleFavorite })
             </p>
           )}
           {/* Contagem regressiva quando falta pouco: "Acaba em 1h20". */}
-          {bar.promotion && promoTimeLeft && (
+          {bar.promotion && promoTimeLeft ? (
             <p className="bar-tag bar-tag-countdown">
               <Timer size={13} aria-hidden="true" />
               <span>{t.endsIn(promoTimeLeft)}</span>
             </p>
-          )}
+          ) : bar.promotion && (promoBadge || promoSchedule) ? (
+            <p className={`bar-tag ${promoBadge ? "bar-tag-countdown" : "bar-tag-schedule"}`}>
+              <CalendarClock size={13} aria-hidden="true" />
+              <span>{promoBadge ? formatBadge(promoBadge) : promoSchedule}</span>
+            </p>
+          ) : null}
           {nextEvent && (
             <p className="bar-tag bar-tag-event">
               <Music size={13} aria-hidden="true" />
               <span>
-                {nextEvent.title} · {formatEventWhen(nextEvent.startsAt)}
+                {nextEvent.title} · {eventBadge ? formatBadge(eventBadge) : formatEventWhen(nextEvent.startsAt)}
               </span>
             </p>
           )}

@@ -1,6 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { BadgePercent, Music } from "lucide-react";
 import { formatMinutesLeft, getBarPromotions, getPromotionMinutesLeft } from "../utils/promotionTime.js";
+import {
+  STARTS_SOON_MINUTES,
+  formatStartsIn,
+  getEventEnd,
+  getPromotionTiming,
+  isPromotionForToday,
+  isRecurring
+} from "../utils/schedule.js";
 import { today as t } from "../texts/app.js";
 
 const LIMIT = 10;
@@ -14,7 +22,8 @@ function formatHour(date) {
   return minutes ? `${date.getHours()}h${String(minutes).padStart(2, "0")}` : `${date.getHours()}h`;
 }
 
-// O que está rolando hoje: shows de hoje (que ainda não acabaram) e promoções no ar.
+// O que está rolando hoje: shows de hoje (que ainda não acabaram), promoções no ar
+// e promoções que se repetem e ainda começam hoje.
 // Primeiro o que está acontecendo ou acaba logo, depois pelo horário.
 function buildTodayItems(bars, now) {
   const items = [];
@@ -23,36 +32,69 @@ function buildTodayItems(bars, now) {
     (bar.events ?? []).forEach((event) => {
       const startsAt = new Date(event.startsAt);
       if (Number.isNaN(startsAt.getTime()) || startOfDay(startsAt) !== startOfDay(now)) return;
-      const endsAt = event.endsAt ? new Date(event.endsAt) : null;
+      // Sem hora de fim, o show conta como rolando por 4 horas.
+      const endsAt = getEventEnd(event);
       if (endsAt && endsAt < now) return;
       const isNow = startsAt <= now;
+      const minutesToStart = Math.ceil((startsAt.getTime() - now.getTime()) / 60000);
+      const isSoon = !isNow && minutesToStart <= STARTS_SOON_MINUTES;
       items.push({
         key: `${bar.id}-e-${event.id}`,
         bar,
         kind: "show",
         image: event.imageUrl || bar.image,
         title: event.title,
-        label: isNow ? t.happeningNow : t.at(formatHour(startsAt)),
-        isUrgent: isNow,
-        sortValue: isNow ? 0 : startsAt.getTime()
+        label: isNow
+          ? t.happeningNow
+          : isSoon
+            ? formatStartsIn(minutesToStart)
+            : t.at(formatHour(startsAt)),
+        isUrgent: isNow || isSoon,
+        sortValue: isNow ? 0 : isSoon ? minutesToStart : startsAt.getTime()
       });
     });
 
-    // Promoção só conta com o bar aberto (ou seja, dá para aproveitar agora).
-    if (!bar.isOpen) return;
-    getBarPromotions(bar).slice(0, 1).forEach((promotion) => {
+    // Promoção de hoje: a que está no ar (só com o bar aberto, para dar para aproveitar)
+    // ou a que se repete e ainda começa hoje ("Hoje · 18h", "Começa em 30 min").
+    const promotion = getBarPromotions(bar).find((item) =>
+      isRecurring(item) ? isPromotionForToday(item, now) : bar.isOpen
+    );
+    if (!promotion) return;
+    const timing = getPromotionTiming(promotion, now);
+    if (!timing.isLive && !isRecurring(promotion)) return;
+    if (timing.isLive && !bar.isOpen) return;
+
+    let label = t.promotion;
+    let isUrgent = false;
+    let sortValue = Number.MAX_SAFE_INTEGER - 1;
+    if (timing.isLive) {
       const minutesLeft = getPromotionMinutesLeft(promotion, now);
-      items.push({
-        key: `${bar.id}-p-${promotion.id}`,
-        bar,
-        kind: "promo",
-        image: promotion.imageUrl || bar.image,
-        title: promotion.title,
-        label: minutesLeft ? t.endsIn(formatMinutesLeft(minutesLeft)) : t.promotion,
-        isUrgent: Boolean(minutesLeft),
-        // Promoção que acaba logo vem primeiro; as outras depois dos shows.
-        sortValue: minutesLeft ? minutesLeft : Number.MAX_SAFE_INTEGER - 1
-      });
+      if (minutesLeft) {
+        label = t.endsIn(formatMinutesLeft(minutesLeft));
+        isUrgent = true;
+        sortValue = minutesLeft;
+      } else if (isRecurring(promotion)) {
+        label = t.happeningNow;
+        isUrgent = true;
+        sortValue = 0;
+      }
+    } else {
+      const minutesToStart = Math.ceil((timing.startsAt.getTime() - now.getTime()) / 60000);
+      const isSoon = minutesToStart <= STARTS_SOON_MINUTES;
+      label = isSoon ? formatStartsIn(minutesToStart) : t.at(formatHour(timing.startsAt));
+      isUrgent = isSoon;
+      sortValue = isSoon ? minutesToStart : timing.startsAt.getTime();
+    }
+
+    items.push({
+      key: `${bar.id}-p-${promotion.id}`,
+      bar,
+      kind: "promo",
+      image: promotion.imageUrl || bar.image,
+      title: promotion.title,
+      label,
+      isUrgent,
+      sortValue
     });
   });
 

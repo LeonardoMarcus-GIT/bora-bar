@@ -4,6 +4,7 @@ import { ArrowUpRight, MessageCircle, Navigation, X } from "lucide-react";
 import { recordBarEvent } from "../services/analyticsService.js";
 import { getRouteLinks, getWhatsappLink } from "../utils/barLinks.js";
 import { formatEventWhen } from "../utils/format.js";
+import { describeRecurring, formatBadge, getEventBadge, isEventOver, isPromotionForToday } from "../utils/schedule.js";
 import { stories as t } from "../texts/app.js";
 import { barDetails as barText } from "../texts/bar.js";
 
@@ -41,8 +42,9 @@ function recordStoryViewOnce(barId) {
 }
 
 // Evento entra no story se já começou ou começa até o fim de amanhã.
-function isSoon(startsAt, now = new Date()) {
-  const date = new Date(startsAt);
+function isSoon(event, now = new Date()) {
+  if (isEventOver(event, now)) return false;
+  const date = new Date(event.startsAt);
   const limit = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 2);
   return !Number.isNaN(date.getTime()) && date < limit;
 }
@@ -52,8 +54,9 @@ function isSoon(startsAt, now = new Date()) {
 function buildStories(bars) {
   return bars
     .map((bar) => {
+      // A que se repete só entra no dia dela ("Toda terça, 18h às 20h").
       const promotions = bar.promotions?.length
-        ? bar.promotions
+        ? bar.promotions.filter((promotion) => isPromotionForToday(promotion))
         : bar.promotion
           ? [{ id: "promo", title: bar.promotion, description: "" }]
           : [];
@@ -63,17 +66,20 @@ function buildStories(bars) {
           image: promotion.imageUrl || bar.image,
           kicker: t.promotion,
           title: promotion.title,
-          line: promotion.description || [bar.neighborhood, bar.openStatusDetail].filter(Boolean).join(" · ")
+          line:
+            [describeRecurring(promotion), promotion.description].filter(Boolean).join(" · ") ||
+            [bar.neighborhood, bar.openStatusDetail].filter(Boolean).join(" · ")
         })),
         ...(bar.events ?? [])
-          .filter((event) => isSoon(event.startsAt))
+          .filter((event) => isSoon(event))
           .slice(0, 2)
           .map((event) => {
-            const when = formatEventWhen(event.startsAt);
+            const badge = getEventBadge(event);
+            const when = badge ? formatBadge(badge) : formatEventWhen(event.startsAt);
             return {
               key: `${bar.id}:e:${event.id}`,
               image: event.imageUrl || bar.image,
-              kicker: when.startsWith("Hoje") ? t.eventToday : t.event,
+              kicker: badge || when.startsWith("Hoje") ? t.eventToday : t.event,
               title: event.title,
               line: [when, event.description].filter(Boolean).join(" · ")
             };

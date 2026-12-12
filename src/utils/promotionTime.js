@@ -1,7 +1,10 @@
 // Contagem regressiva das promoções ("Acaba em 1h20").
-// O fim vem do horário cadastrado no painel (ends_at) ou, nas promoções
+// O fim vem do horário cadastrado no painel (ends_at, ou o horário do dia na
+// promoção que se repete) ou, nas promoções
 // escritas como "Chopp em dobro até 20h", do horário que está no texto.
 // Só mostramos quando faltam até 4 horas: antes disso o texto já diz o horário.
+
+import { getPromotionTiming, isRecurring } from "./schedule.js";
 
 const MAX_MINUTES = 4 * 60;
 // "até 20h", "até 20h30", "até as 19:30", "até às 22 h".
@@ -27,7 +30,12 @@ export function getPromotionMinutesLeft(promotion, now = new Date()) {
   if (!promotion) return null;
   const candidates = [];
 
-  if (promotion.endsAt) {
+  // Promoção que se repete: só conta enquanto está rolando, até o fim do horário de hoje.
+  if (isRecurring(promotion)) {
+    const timing = getPromotionTiming(promotion, now);
+    if (!timing.isLive) return null;
+    candidates.push(timing.endsAt);
+  } else if (promotion.endsAt) {
     const endsAt = new Date(promotion.endsAt);
     if (!Number.isNaN(endsAt.getTime())) candidates.push(endsAt);
   }
