@@ -232,7 +232,13 @@ export const hours = {
   daysAria: "Dias de funcionamento",
   all: "Todos",
   opens: "Abre",
-  closes: "Fecha"
+  closes: "Fecha",
+  segmentTitle: (number) => `Horário ${number}`,
+  removeSegment: "Tirar este horário",
+  addFirstSegment: "Outro horário em alguns dias (ex.: sexta e sábado até mais tarde)",
+  addSegment: "Adicionar outro horário",
+  dayTaken: "Está em outro horário. Toque para trazer para este.",
+  closedOn: (days) => `Fechado: ${days}`
 };
 
 // Pergunta ao salvar promoção/evento de hoje (components/StoryPublishSheet.jsx).

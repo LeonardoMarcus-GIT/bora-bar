@@ -129,8 +129,8 @@ e login/painel ficam indisponíveis.
 ## Problemas conhecidos (prioridade)
 
 1. ~~`is_open` manual~~ — resolvido em 15/10/2026: status calculado por
-   `src/utils/openingHours.js`. Pendente: o editor de horário do painel só
-   edita um trecho (não suporta "Seg a qui… | Sex e sab…" com horários diferentes).
+   `src/utils/openingHours.js`. Em 12/12/2026 o editor de horário passou a
+   aceitar horários diferentes por dia ("Seg a Qui: 17h-0h | Sex e Sáb: 17h-2h").
 2. ~~Bares fictícios em produção quando o banco falha~~ — resolvido em
    15/10/2026: `fetchBars` lança erro (timeout de 15 s) e o App mostra
    "Tentar de novo"; `mockBars` só aparece em `npm run dev` sem Supabase.

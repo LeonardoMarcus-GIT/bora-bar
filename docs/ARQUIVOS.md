@@ -200,7 +200,7 @@ Detalhes de tabelas e regras em `docs/BANCO-DE-DADOS.md`.
 | `BarAddressFields.jsx` | Campos de endereço do estabelecimento no painel: CEP com busca, rua, número, complemento, bairro, cidade, estado. |
 | `ScheduleFields.jsx` | **Datas e horários no painel** (12/12/2026): `WeekdayScheduleFields` (Seg…Dom em 7 botões, horário de início com "Dia todo" e de fim com "Até fechar") e `DateTimeFields` (dia com Hoje/Amanhã/próxima Sex/Sáb ou calendário do celular, início 18h/19h/20h/22h ou relógio, fim opcional; fim antes do início = dia seguinte). Os dois mostram a prévia "Vai aparecer: …". `buildDateRange` monta início/fim no formato do `datetime-local`. |
 | `TimeBadge.jsx` | Selo **"Rolando agora"** (coral cheio, bolinha piscando) ou **"Começa em 30 min"**, a partir de `getEventBadge`/`getPromotionBadge`. Usado na página do bar e na tela de Promoções. |
-| `BusinessHoursEditor.jsx` | Editor de horário (dias + abre/fecha) usado no painel e no cadastro "Tenho um bar". Grava o texto "Seg, Ter: 16h-1h" que `utils/openingHours.js` lê. Os rótulos dos dias ficam aqui porque são gravados no banco. |
+| `BusinessHoursEditor.jsx` | Editor de horário usado no painel e no cadastro "Tenho um bar". **Horários diferentes por dia** (12/12/2026): um ou mais blocos "Horário 1, 2…" (até 4), cada um com dias + abre/fecha; "Outro horário em alguns dias" cria um novo (sugere sexta e sábado até 2h); tocar num dia que está em outro bloco traz o dia para este; mostra "Fechado: Dom" para os dias sem horário. Grava o texto "Seg a Qui: 17h-0h | Sex e Sáb: 17h-2h" que `utils/openingHours.js` lê. Os rótulos dos dias ficam aqui porque são gravados no banco. |
 
 ## `src/styles/` — design (CSS)
 
