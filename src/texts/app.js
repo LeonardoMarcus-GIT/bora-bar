@@ -1,4 +1,4 @@
-// Textos da tela principal do app: cabeçalho e busca (AppHeader), filtros (FilterBar),
+// Textos da tela principal do app: cabeçalho e busca (AppHeader), filtros e vontades (QuickFilters),
 // lista e card de bares (BarList, BarCard), menu de baixo (BottomNav) e selo aberto/fechado (StatusBadge).
 
 export const header = {
@@ -20,8 +20,10 @@ export const header = {
   locationUseGps: "Usar GPS em vez do endereço salvo",
   locationUse: "Usar minha localização",
   loadingBars: "Carregando bares",
-  // Chips de vontade abaixo da busca (utils/cravings.js).
-  cravingsAria: "Atalhos do que você está com vontade",
+  // Linha de filtros abaixo da busca (QuickFilters).
+  quickFiltersAria: "Filtros",
+  // Ao tocar na busca vazia: atalhos de vontade (Chopp, Petiscos...).
+  cravingsTitle: "Bateu vontade?",
   // Ao tocar na busca vazia: buscas recentes e as mais procuradas.
   recentTitle: "Buscas recentes",
   clearRecent: "Limpar",
@@ -37,7 +39,20 @@ export const filters = {
   open: "Aberto agora",
   cheap: "Mais barato",
   near: "Mais próximo",
-  promo: "Com promoção"
+  promo: "Com promoção",
+  // Linha de filtros abaixo da busca (QuickFilters): 3 fixos + botão "Filtros".
+  openShort: "Aberto agora",
+  promoShort: "Promoção",
+  nearShort: "Perto",
+  more: "Filtros",
+  moreAria: (count) => (count ? `Mais filtros, ${count} ligado${count > 1 ? "s" : ""}` : "Mais filtros"),
+  // Gaveta que sobe ao tocar em "Filtros".
+  sheetTitle: "Filtros",
+  sheetPrice: "Preço",
+  sheetCravings: "Bateu vontade de...",
+  sheetClear: "Limpar",
+  sheetClose: "Fechar",
+  sheetShow: (count) => (count === 1 ? "Ver 1 lugar" : `Ver ${count} lugares`)
 };
 
 export const barList = {

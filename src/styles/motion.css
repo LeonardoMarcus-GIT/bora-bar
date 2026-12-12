@@ -75,7 +75,9 @@
 .bar-grid > .bar-card:nth-child(n + 6) { animation-delay: 300ms; }
 
 /* Resposta ao toque: a interface "afunda" um pouco quando apertada. */
-.filter-chip,
+.quick-chip,
+.quick-more,
+.sheet-chip,
 .bottom-nav button,
 .bottom-nav a,
 .back-button,
@@ -93,7 +95,9 @@
     transform var(--dur-fast) var(--ease-out);
 }
 
-.filter-chip:active,
+.quick-chip:active,
+.quick-more:active,
+.sheet-chip:active,
 .bottom-nav button:active,
 .bottom-nav a:active,
 .back-button:active,

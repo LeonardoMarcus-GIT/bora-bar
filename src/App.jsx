@@ -7,7 +7,6 @@ import BarStories from "./components/BarStories.jsx";
 import BottomNav from "./components/BottomNav.jsx";
 import InstallPrompt from "./components/InstallPrompt.jsx";
 import BusinessDashboard from "./pages/BusinessDashboard.jsx";
-import FilterBar from "./components/FilterBar.jsx";
 import ForBusinessPage from "./pages/ForBusinessPage.jsx";
 import LandingPage from "./pages/LandingPage.jsx";
 import NearbyStrip from "./components/NearbyStrip.jsx";
@@ -1019,6 +1018,8 @@ export default function App() {
           cravingItems={cravingItems}
           activeCravingId={activeCravingId}
           onToggleCraving={toggleCraving}
+          activeFilters={activeFilters}
+          onToggleFilter={toggleFilter}
           recentSearches={recentSearches}
           popularSearches={popularSearches}
           onCommitSearch={commitSearch}
@@ -1027,7 +1028,6 @@ export default function App() {
           onViewModeChange={bars.length ? setViewMode : undefined}
         />
         {showStories && <BarStories bars={visibleBars} onSelectBar={selectBar} />}
-        <FilterBar activeFilters={activeFilters} onToggleFilter={toggleFilter} />
         {activeVibe && (
           <div className="vibe-filter-bar">
             <span>
