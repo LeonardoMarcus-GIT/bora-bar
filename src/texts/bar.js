@@ -23,6 +23,7 @@ export const barDetails = {
   hours: "Funcionamento",
   contact: "Contato",
   quickKicker: "Antes de sair",
+  todayTitle: "Hoje aqui",
   quickTitle: "Resumo rápido",
   distance: "Distância",
   calculating: "Calculando...",
