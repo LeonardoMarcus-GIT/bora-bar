@@ -140,7 +140,7 @@ e login/painel ficam indisponíveis.
    a landing não tem mais "bombando", "38 lugares abertos", notas nem contagem
    de pessoas; mostra só horário, promoção e show (exemplos ilustrativos, em
    `src/texts/landing.js`).
-5. Imagens da landing em PNG de 0,8–1,4 MB; bundle JS de ~580 KB sem divisão.
+5. ~~Bundle JS de ~580 KB sem divisão~~ — em 12/12/2026 as telas carregam sob demanda (guia ~410 KB + 60 KB do app; painel, landing, login e perfil só quando abertos) e `landing.css` perdeu o CSS morto. Os PNG grandes de `src/assets` não são usados por nenhuma tela.
 6. ~~Aprovação de dono manual no Table Editor~~ — em 11/12/2026: cadastro "Tenho um bar" (`#cadastrar-bar`) e painel admin (`#admin`, conta em `app_admins`) para aprovar, recusar com motivo e ligar no guia. Migração `supabase/bar-signups-migration.sql` aplicada no Supabase em 11/12/2026; admin = conta do Marcus.
 7. ~~Planos "Em breve"~~ — substituídos em 15/10/2026 pelo Programa Parceiro
    Fundador (30 dias grátis, contato pelo WhatsApp comercial). Em 11/12/2026:

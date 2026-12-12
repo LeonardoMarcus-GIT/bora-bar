@@ -174,3 +174,14 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Tela baixando (12/12/2026): fundo do app com um brilho que passa, sem texto. */
+.page-loading {
+  min-height: 100svh;
+  background:
+    linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.035) 50%, transparent 70%) 0 0 / 220% 100%,
+    var(--bg, #1b1b1b);
+  animation: page-loading-shine 1.4s linear infinite;
+}
+@keyframes page-loading-shine { from { background-position: 120% 0, 0 0; } to { background-position: -120% 0, 0 0; } }
+@media (prefers-reduced-motion: reduce) { .page-loading { animation: none; } }
