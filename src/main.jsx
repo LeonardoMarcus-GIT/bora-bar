@@ -6,12 +6,15 @@ import QrCodePage from "./pages/QrCodePage.jsx";
 import StandalonePage from "./pages/StandalonePage.jsx";
 import "./styles/index.css";
 import { setupInstall } from "./utils/install.js";
+import { setupEdgeFade } from "./utils/edgeFade.js";
 
 // /r/<id> = página avulsa do estabelecimento (QR Code / link no Instagram):
 // mesmo visual da página do bar, sem o app Bora Bar em volta.
 // /r/<id>/qr = cartão com QR Code para imprimir.
 const standaloneMatch = window.location.pathname.match(/^\/r\/([^/]+)\/?$/);
 const qrMatch = window.location.pathname.match(/^\/r\/([^/]+)\/qr\/?$/);
+
+setupEdgeFade();
 
 const root = createRoot(document.getElementById("root"));
 
