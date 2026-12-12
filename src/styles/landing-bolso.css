@@ -176,13 +176,15 @@
 .lpb-float.f3 svg { color: #6fd39a; }
 
 /* ---------- Seções ---------- */
-.lpb-sec { padding: clamp(70px, 10vw, 120px) clamp(18px, 5vw, 56px); }
+/* Espaço entre seções (12/12/2026): antes 70–120 px em cima e embaixo de cada uma
+   (até 240 px vazios entre duas seções); agora 28–56 px. */
+.lpb-sec { padding: clamp(28px, 4.5vw, 56px) clamp(18px, 5vw, 56px); }
 .lpb-head { max-width: 760px; }
 .lpb-eyebrow { margin: 0 0 6px; color: var(--coral); font-size: 0.78rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
 .lpb-sec h2 { margin: 0; font-size: clamp(2.3rem, 5.6vw, 4.4rem); font-weight: 800; line-height: 1; letter-spacing: -0.045em; }
 .lpb-head > p:not(.lpb-eyebrow) { margin: 12px 0 0; color: var(--muted); font-size: 1.05rem; }
 
-.lpb-stories { margin-top: 26px; }
+.lpb-stories { margin-top: 18px; }
 .lpb-stories .bar-stories { margin: 0; padding-inline: 2px; }
 .lpb-stories .bar-story-ring img { width: 96px; height: 96px; }
 .lpb-stories .bar-story-name { max-width: 104px; }
@@ -192,7 +194,7 @@
   grid-auto-columns: minmax(200px, 23%);
   grid-auto-flow: column;
   gap: 12px;
-  margin-top: 34px;
+  margin-top: 20px;
   padding-bottom: 6px;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
@@ -246,6 +248,9 @@
 
 /* Chamada final: o mesmo brilho coral e anéis aprovados, agora com anéis que pulsam. */
 .lpb .landing-final-cta {
+  /* Sem a altura mínima de 720 px (590 no celular) herdada de landing.css. */
+  min-height: 0;
+  padding: clamp(72px, 10vw, 120px) 18px;
   background:
     radial-gradient(ellipse 55% 50% at 50% 50%, rgba(255, 113, 91, 0.16), transparent 70%),
     var(--bg);
@@ -263,6 +268,13 @@
 .lpb-footer nav button { padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer; font: inherit; text-decoration: none; }
 .lpb-footer nav a:hover,
 .lpb-footer nav button:hover { color: var(--ink); }
+
+/* Aparece ao rolar: cada bloco da seção sobe de leve, um depois do outro. */
+.lpb-reveal > * { opacity: 0; transform: translateY(22px); }
+.lpb-reveal.is-in > * { opacity: 1; transform: none; transition: opacity 0.6s var(--ease-out), transform 0.6s var(--ease-out); }
+.lpb-reveal.is-in > :nth-child(2) { transition-delay: 0.08s; }
+.lpb-reveal.is-in > :nth-child(3) { transition-delay: 0.16s; }
+.lpb-reveal.is-in > :nth-child(n + 4) { transition-delay: 0.24s; }
 
 @keyframes lpb-up { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
 @keyframes lpb-phone { from { opacity: 0; transform: translateY(80px) rotateX(18deg); } to { opacity: 1; transform: none; } }
