@@ -8,6 +8,7 @@ import {
   Image,
   LayoutDashboard,
   MessageCircle,
+  Music,
   Navigation,
   Pencil,
   Phone,
@@ -678,6 +679,60 @@ export default function BusinessDashboard({
     );
   }
 
+  async function saveEventList(nextEvents, successMessage) {
+    setIsSaving(true);
+
+    try {
+      await replaceManagedEvents(
+        selectedBarId,
+        nextEvents.map((item) => ({
+          ...item,
+          startsAt: toIsoDate(item.startsAt),
+          endsAt: toIsoDate(item.endsAt)
+        }))
+      );
+      setManagedData((currentData) => ({ ...currentData, events: nextEvents }));
+      setToast({ text: successMessage, id: Date.now() });
+      onDataChanged?.();
+      return true;
+    } catch {
+      setToast({ text: t.messages.saveFailed, id: Date.now() });
+      return false;
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  // "Show de hoje": evento de hoje no horário escolhido, sem hora de fim
+  // (fica no app por 4 h depois de começar).
+  function publishQuickEvent(title, time, inStory = true) {
+    const [hours, minutes] = time.split(":").map(Number);
+    const startsAt = new Date();
+    startsAt.setHours(hours, minutes, 0, 0);
+
+    return saveEventList(
+      [
+        ...managedData.events,
+        {
+          ...emptyEvent(),
+          title,
+          inStory,
+          isNew: false,
+          startsAt: toDateTimeInput(startsAt.toISOString()),
+          endsAt: ""
+        }
+      ],
+      inStory ? t.overview.quickEventPublishedStory : t.overview.quickEventPublished
+    );
+  }
+
+  function cancelEvent(eventId) {
+    return saveEventList(
+      managedData.events.map((item) => (item.id === eventId ? { ...item, isActive: false } : item)),
+      t.overview.eventCancelled
+    );
+  }
+
   // Editar pelo atalho "Promoção de hoje": texto, até que horas vale e stories.
   // Hora de fim antes de agora = depois da meia-noite (ex.: até 02:00).
   function editQuickPromotion(promotionId, { title, endTime, inStory }) {
@@ -1079,6 +1134,8 @@ export default function BusinessDashboard({
                 openStatus={openStatus}
                 onEndPromotion={endPromotion}
                 onEditPromotion={editQuickPromotion}
+                onQuickEvent={publishQuickEvent}
+                onCancelEvent={cancelEvent}
                 onOpenTab={(tabId) => {
                   if (tabId === "promotions" && !managedData.promotions.length) openNewPromotion();
                   else setActiveTab(tabId);
@@ -1439,6 +1496,15 @@ export default function BusinessDashboard({
 }
 
 // Visão geral do painel (visual da Versão 3 "Bolso"): capa com status automático,
+// Horários prontos do "Show de hoje".
+const SHOW_TIMES = ["18:00", "19:00", "20:00", "21:00", "22:00"];
+
+// Próximo horário pronto que ainda não passou (depois das 22h, 22h mesmo).
+function defaultShowTime() {
+  const hour = new Date().getHours();
+  return SHOW_TIMES.find((time) => Number(time.slice(0, 2)) > hour) ?? "22:00";
+}
+
 // "Promoção de hoje" publicada em um toque, números grandes, visitas da semana e atalhos.
 function BusinessOverview({
   billing,
@@ -1448,8 +1514,10 @@ function BusinessOverview({
   isSaving,
   metrics,
   openStatus,
+  onCancelEvent,
   onEditPromotion,
   onEndPromotion,
+  onQuickEvent,
   onOpenTab,
   onOpenQrCode,
   onPreview,
@@ -1457,6 +1525,9 @@ function BusinessOverview({
 }) {
   const [quickTitle, setQuickTitle] = useState("");
   const [quickInStory, setQuickInStory] = useState(true);
+  const [eventTitle, setEventTitle] = useState("");
+  const [eventTime, setEventTime] = useState(defaultShowTime);
+  const [eventInStory, setEventInStory] = useState(true);
   // Promoção aberta para editar ali mesmo (null = nenhuma).
   const [editing, setEditing] = useState(null);
   const checks = [
@@ -1507,6 +1578,24 @@ function BusinessOverview({
   });
   const weekTotal = dailyViews.reduce((sum, item) => sum + item.total, 0);
   const maxDay = Math.max(1, ...dailyViews.map((item) => item.total));
+
+  // Shows de hoje que ainda estão no app (sem hora de fim: 4 h depois de começar).
+  const todayEvents = data.events
+    .filter((item) => {
+      if (!item.isActive || !item.title.trim() || !item.startsAt) return false;
+      const startsAt = new Date(item.startsAt);
+      if (Number.isNaN(startsAt.getTime()) || startsAt.toDateString() !== now.toDateString()) return false;
+      const endsAt = item.endsAt ? new Date(item.endsAt) : new Date(startsAt.getTime() + 4 * 3600000);
+      return endsAt > now;
+    })
+    .sort((a, b) => new Date(a.startsAt) - new Date(b.startsAt));
+
+  async function handleEventSubmit(event) {
+    event.preventDefault();
+    const title = eventTitle.trim();
+    if (!title || !eventTime) return;
+    if (await onQuickEvent(title, eventTime, eventInStory)) setEventTitle("");
+  }
 
   function promotionEndTime(item) {
     return item.repeats ? item.dailyEnd || "" : (item.endsAt || "").slice(11, 16);
@@ -1661,6 +1750,73 @@ function BusinessOverview({
           </p>
         )}
         <p className="pnl-hint">{t.overview.quickPromoHint}</p>
+      </section>
+
+      <section className="pnl-card pnl-promo pnl-event">
+        <h2><Music size={18} aria-hidden="true" /> {t.overview.quickEventTitle}</h2>
+        {todayEvents.length ? (
+          <ul className="pnl-promo-list">
+            {todayEvents.map((item) => (
+              <li key={item.id}>
+                <span>
+                  {item.title}
+                  <small>{t.overview.eventAt(item.startsAt.slice(11, 16))}</small>
+                </span>
+                <div className="pnl-promo-buttons">
+                  <button type="button" onClick={() => onCancelEvent(item.id)} disabled={isSaving}>
+                    {t.overview.cancelEvent}
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="pnl-muted">{t.overview.quickEventNone}</p>
+        )}
+        <form className="pnl-event-form" onSubmit={handleEventSubmit}>
+          <input
+            value={eventTitle}
+            onChange={(event) => setEventTitle(event.target.value)}
+            placeholder={t.overview.quickEventPlaceholder}
+            maxLength={80}
+            aria-label={t.overview.quickEventTitle}
+          />
+          <div className="pnl-event-times" role="group" aria-label={t.overview.quickEventTime}>
+            {SHOW_TIMES.map((time) => (
+              <button
+                className={eventTime === time ? "is-active" : ""}
+                type="button"
+                key={time}
+                aria-pressed={eventTime === time}
+                onClick={() => setEventTime(time)}
+              >
+                {time.replace(":00", "h")}
+              </button>
+            ))}
+            <input
+              type="time"
+              value={eventTime}
+              onChange={(event) => setEventTime(event.target.value)}
+              aria-label={t.overview.quickEventOtherTime}
+            />
+          </div>
+          <button
+            className="primary-action"
+            type="submit"
+            disabled={isSaving || !eventTitle.trim() || !eventTime}
+          >
+            {isSaving ? t.overview.quickPromoPublishing : t.overview.quickPromoPublish}
+          </button>
+        </form>
+        <label className="pnl-story-check">
+          <input
+            type="checkbox"
+            checked={eventInStory}
+            onChange={(event) => setEventInStory(event.target.checked)}
+          />
+          <span>{t.overview.quickPromoStory}</span>
+        </label>
+        <p className="pnl-hint">{t.overview.quickEventHint}</p>
       </section>
 
       <section className="pnl-section">

@@ -269,9 +269,10 @@
 }
 
 /* Promoção no ar: texto + "até 23h59" à esquerda, Editar e Encerrar à direita. */
-.pnl-promo-list li > span { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.pnl-promo-list li { flex-wrap: wrap; }
+.pnl-promo-list li > span { display: grid; flex: 1 1 150px; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
 .pnl-promo-list li > span small { color: var(--muted); font-size: 0.74rem; font-weight: 600; }
-.pnl-promo-buttons { display: flex; flex: 0 0 auto; gap: 6px; }
+.pnl-promo-buttons { display: flex; flex: 0 0 auto; gap: 6px; margin-left: auto; }
 .pnl-promo-buttons button { display: inline-flex; align-items: center; gap: 4px; min-height: 34px; }
 
 /* Editar ali mesmo, sem sair da visão geral. */
@@ -293,10 +294,52 @@
 .pnl-promo-edit-row > label:first-child { display: flex; align-items: center; gap: 8px; font-size: 0.84rem; font-weight: 600; color: var(--muted); }
 .pnl-promo-edit-row input[type="time"] { width: auto; min-width: 112px; color-scheme: dark; }
 .pnl-promo-edit-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.pnl-promo-list .pnl-promo-edit-actions button { min-height: 44px; font-size: 0.88rem; }
+.pnl-promo-list .pnl-promo-edit-actions button { width: 100%; min-height: 44px; font-size: 0.88rem; }
 .pnl-promo-list .pnl-promo-edit-actions .primary-action { border: 0; background: var(--coral); color: #1a0d0a; }
 @keyframes pnl-edit-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .pnl-promo-list li.pnl-promo-edit { animation: none; } }
+
+/* Show de hoje: texto, horários prontos (18h…22h) ou relógio, e Publicar. */
+.pnl-event-form { display: grid; gap: 10px; }
+.pnl-event-form > input {
+  min-height: 50px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface-strong);
+  color: var(--ink);
+  font: inherit;
+}
+.pnl-event-form > input:focus { border-color: var(--coral); outline: 0; box-shadow: 0 0 0 4px rgba(255, 113, 91, 0.14); }
+.pnl-event-times { display: flex; flex-wrap: wrap; gap: 6px; }
+.pnl-event-times button {
+  min-width: 48px;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--muted);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 800;
+  transition: background var(--dur-fast, 0.15s), color var(--dur-fast, 0.15s), transform var(--dur-fast, 0.15s);
+}
+.pnl-event-times button:active { transform: scale(0.95); }
+.pnl-event-times button.is-active { border-color: rgba(255, 113, 91, 0.7); background: rgba(255, 113, 91, 0.16); color: var(--coral); }
+.pnl-event-times input {
+  flex: 1 1 104px;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-strong);
+  color: var(--ink);
+  color-scheme: dark;
+  font: inherit;
+}
+.pnl-event-form .primary-action { width: 100%; min-height: 50px; border-radius: 999px; }
 
 .pnl-promo-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
 
