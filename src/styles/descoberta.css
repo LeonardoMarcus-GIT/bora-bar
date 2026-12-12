@@ -1,53 +1,178 @@
 /* Melhorias de descoberta (10/12/2026), separadas por bloco para dar para tirar
-   uma sem mexer nas outras: chips de vontade, buscas recentes/populares,
+   uma sem mexer nas outras: filtros + chips de vontade, buscas recentes/populares,
    "Hoje em...", contagem regressiva, selos, compartilhar e mapa.
    Pensado primeiro para celular (testado em 360 px e 390 px). */
 
-/* ---------- Chips de vontade (abaixo da busca) ---------- */
-.craving-strip {
+/* ---------- Linha de filtros + gaveta "Filtros" (12/12/2026) ----------
+   Três filtros fixos e o botão "Filtros" numa linha só, que cabe inteira em
+   360 px (nada rola nem fica cortado). O resto fica na gaveta que sobe. */
+.quick-filters {
   display: flex;
-  gap: 8px;
-  margin: 12px -18px 0;
-  padding: 2px 18px 4px;
-  overflow-x: auto;
-  scroll-padding: 18px;
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
+  gap: 6px;
+  margin-top: 12px;
 }
 
-.craving-strip::-webkit-scrollbar { display: none; }
-
-.craving-chip {
-  flex: 0 0 auto;
+.quick-chip,
+.quick-more,
+.sheet-chip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: 38px;
-  padding: 0 14px;
-  border: 1px solid rgba(255, 113, 91, 0.35);
+  justify-content: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
   border-radius: 999px;
-  background: rgba(255, 113, 91, 0.1);
-  color: #ffd9d1;
+  background: var(--card);
+  color: #e9e2d9;
   font: inherit;
-  font-size: 0.84rem;
+  font-size: 0.8rem;
   font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out),
-    transform var(--dur-fast) var(--ease-out);
 }
 
-.craving-chip svg { flex: 0 0 auto; color: var(--coral); }
-.craving-chip:active { transform: scale(0.95); }
+.quick-chip { flex: 1 1 auto; min-width: 0; }
+.quick-more { flex: 0 0 auto; min-width: 36px; padding: 0 10px; }
 
-.craving-chip.is-active {
+/* Abaixo de 420 px o "Filtros" mostra só o ícone, para a linha caber inteira. */
+@media (max-width: 419px) {
+  .quick-more-label { display: none; }
+}
+
+.quick-chip svg,
+.sheet-chip svg { flex: 0 0 auto; color: var(--coral); }
+
+.quick-chip.is-active,
+.quick-more.is-active,
+.sheet-chip.is-active {
   border-color: var(--coral);
   background: var(--coral);
   color: #1b1b1b;
 }
 
-.craving-chip.is-active svg { color: #1b1b1b; }
+.quick-chip.is-active svg,
+.sheet-chip.is-active svg { color: #1b1b1b; }
+
+.quick-more b {
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #1b1b1b;
+  color: var(--coral);
+  font-size: 0.7rem;
+}
+
+/* Gaveta que sobe de baixo. */
+.filters-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.62);
+  animation: filters-fade var(--dur-base) ease both;
+}
+
+.filters-sheet {
+  width: min(560px, 100%);
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 10px 18px calc(18px + env(safe-area-inset-bottom, 0px));
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  border-radius: 24px 24px 0 0;
+  background: #222222;
+  animation: filters-up var(--dur-base) var(--ease-out) both;
+}
+
+.filters-sheet-grip {
+  display: block;
+  width: 40px;
+  height: 4px;
+  margin: 0 auto 10px;
+  border-radius: 999px;
+  background: var(--line);
+}
+
+.filters-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.filters-sheet-head h2 { margin: 0; color: var(--ink); font-size: 1.25rem; font-weight: 800; }
+
+.filters-sheet-close {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.filters-sheet h3 {
+  margin: 18px 0 10px;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.filters-sheet-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.sheet-chip { min-height: 40px; padding: 0 14px; font-size: 0.86rem; }
+
+.filters-sheet-foot {
+  display: flex;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.filters-sheet-foot button {
+  min-height: 48px;
+  border-radius: 14px;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.filters-sheet-clear {
+  flex: 0 0 auto;
+  padding: 0 18px;
+  border: 1px solid var(--line);
+  background: none;
+  color: var(--ink);
+}
+
+.filters-sheet-clear:disabled { opacity: 0.4; cursor: default; }
+
+.filters-sheet-show {
+  flex: 1 1 auto;
+  border: 0;
+  background: var(--coral);
+  color: #1b1b1b;
+}
+
+@keyframes filters-fade { from { opacity: 0; } }
+@keyframes filters-up { from { transform: translateY(40px); opacity: 0; } }
+
+@media (min-width: 760px) {
+  .filters-overlay { align-items: center; }
+  .filters-sheet { border-bottom: 1px solid var(--line); border-radius: 24px; }
+  .filters-sheet-grip { display: none; }
+}
 
 /* ---------- Lista / Mapa (na linha "6 bares encontrados") ---------- */
 .home-page .location-summary { min-height: 36px; }
@@ -84,6 +209,14 @@
 
 /* ---------- Buscas recentes e mais procurados ---------- */
 .search-starters { gap: 2px; }
+
+/* O cabeçalho (com a busca) fica acima do que vem depois: sem isso, a lista de
+   sugestões aberta passava por baixo do "Hoje em…". */
+.home-page .app-header { position: relative; z-index: 15; }
+/* Os cartões do "Hoje em…" usam z-index alto entre si; ficam presos no baralho. */
+.today-deck { isolation: isolate; }
+
+.search-cravings { padding-bottom: 4px; }
 
 .search-starters-head {
   display: flex;
@@ -542,7 +675,7 @@
 
 /* Telas bem estreitas (≈360 px): tudo um pouco mais compacto, sem quebrar linha. */
 @media (max-width: 380px) {
-  .craving-chip { padding: 0 12px; font-size: 0.8rem; }
+  .quick-chip { padding: 0 10px; }
   .view-toggle button { padding: 0 9px; }
   .home-page .location-summary { font-size: 0.76rem; }
   .today-deck, .today-dots { width: calc(100% - 24px); }

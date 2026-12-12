@@ -40,7 +40,7 @@ WhatsApp de cada bar (campo `phone`), que o próprio dono cadastra no painel.
 
 - React 19 + Vite 7, JavaScript puro (sem TypeScript), CSS dividido por área em `src/styles/` (`index.css` define a ordem)
 - Visual: Versão 3 "Bolso" (30/10/2026) — fontes Plus Jakarta Sans + Instrument Serif itálica, cinza `#1b1b1b` e coral; protótipos das 3 versões em `../bora-bar-conceitos/`
-- Ícones: `lucide-react`. Fundo cinza liso, sem efeito de luz (a biblioteca `ogl` ficou sem uso em `package.json`)
+- Ícones: `lucide-react`. Fundo cinza liso, sem efeito de luz
 - Backend: Supabase (Postgres + Auth + Storage), acessado direto do navegador com a chave pública; a segurança está nas policies RLS
 - Funções serverless da Vercel em `api/`: `geocode-profile.js` (CEP/endereço → latitude/longitude via Nominatim), `link-preview.js` (prévia do link `/r/<id>`) e a mensalidade pelo Asaas (`billing-subscribe.js`, `asaas-webhook.js`, `_billing.js`; passo a passo em `docs/COBRANCA.md`). Chaves secretas (`ASAAS_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `ASAAS_WEBHOOK_TOKEN`) só nas variáveis da Vercel, nunca no front
 - APIs públicas usadas no navegador: ViaCEP (endereço por CEP) e IBGE (estados e cidades)
@@ -129,8 +129,8 @@ e login/painel ficam indisponíveis.
 ## Problemas conhecidos (prioridade)
 
 1. ~~`is_open` manual~~ — resolvido em 15/10/2026: status calculado por
-   `src/utils/openingHours.js`. Pendente: o editor de horário do painel só
-   edita um trecho (não suporta "Seg a qui… | Sex e sab…" com horários diferentes).
+   `src/utils/openingHours.js`. Em 12/12/2026 o editor de horário passou a
+   aceitar horários diferentes por dia ("Seg a Qui: 17h-0h | Sex e Sáb: 17h-2h").
 2. ~~Bares fictícios em produção quando o banco falha~~ — resolvido em
    15/10/2026: `fetchBars` lança erro (timeout de 15 s) e o App mostra
    "Tentar de novo"; `mockBars` só aparece em `npm run dev` sem Supabase.
@@ -140,11 +140,11 @@ e login/painel ficam indisponíveis.
    a landing não tem mais "bombando", "38 lugares abertos", notas nem contagem
    de pessoas; mostra só horário, promoção e show (exemplos ilustrativos, em
    `src/texts/landing.js`).
-5. Imagens da landing em PNG de 0,8–1,4 MB; bundle JS de ~580 KB sem divisão.
+5. ~~Bundle JS de ~580 KB sem divisão~~ — em 12/12/2026 as telas carregam sob demanda (guia ~410 KB + 60 KB do app; painel, landing, login e perfil só quando abertos) e `landing.css` perdeu o CSS morto. Os PNG de fundo antigos foram apagados.
 6. ~~Aprovação de dono manual no Table Editor~~ — em 11/12/2026: cadastro "Tenho um bar" (`#cadastrar-bar`) e painel admin (`#admin`, conta em `app_admins`) para aprovar, recusar com motivo e ligar no guia. Migração `supabase/bar-signups-migration.sql` aplicada no Supabase em 11/12/2026; admin = conta do Marcus.
 7. ~~Planos "Em breve"~~ — substituídos em 15/10/2026 pelo Programa Parceiro
    Fundador (30 dias grátis, contato pelo WhatsApp comercial). Em 11/12/2026:
    mensalidade de R$ 99,90 pelo Asaas no painel (`docs/COBRANCA.md`; sem pagar, o bar some para o público: fora do guia e `/r/` não abre); falta
    aplicar `supabase/billing-migration.sql` e configurar o Asaas/Vercel.
-8. `src/data/barCoordinates.js` não é importado por nenhum arquivo (código morto).
+8. ~~`src/data/barCoordinates.js` sem uso~~ — apagado em 12/12/2026, junto com a biblioteca `ogl` e os dois PNG de fundo antigos.
 9. ~~Telefones dos bares de exemplo com DDD de outras cidades~~ — resolvido em 30/10/2026: banco, `mockBars.js` e `seed-mock-bars.sql` usam DDD 24.

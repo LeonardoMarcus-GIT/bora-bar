@@ -75,7 +75,9 @@
 .bar-grid > .bar-card:nth-child(n + 6) { animation-delay: 300ms; }
 
 /* Resposta ao toque: a interface "afunda" um pouco quando apertada. */
-.filter-chip,
+.quick-chip,
+.quick-more,
+.sheet-chip,
 .bottom-nav button,
 .bottom-nav a,
 .back-button,
@@ -93,7 +95,9 @@
     transform var(--dur-fast) var(--ease-out);
 }
 
-.filter-chip:active,
+.quick-chip:active,
+.quick-more:active,
+.sheet-chip:active,
 .bottom-nav button:active,
 .bottom-nav a:active,
 .back-button:active,
@@ -170,3 +174,14 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Tela baixando (12/12/2026): fundo do app com um brilho que passa, sem texto. */
+.page-loading {
+  min-height: 100svh;
+  background:
+    linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.035) 50%, transparent 70%) 0 0 / 220% 100%,
+    var(--bg, #1b1b1b);
+  animation: page-loading-shine 1.4s linear infinite;
+}
+@keyframes page-loading-shine { from { background-position: 120% 0, 0 0; } to { background-position: -120% 0, 0 0; } }
+@media (prefers-reduced-motion: reduce) { .page-loading { animation: none; } }

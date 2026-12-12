@@ -103,6 +103,7 @@ function mapPromotion(promotion) {
     weekdays: Array.isArray(promotion.weekdays) ? promotion.weekdays : [],
     dailyStart: (promotion.daily_start ?? "").slice(0, 5),
     dailyEnd: (promotion.daily_end ?? "").slice(0, 5),
+    inStory: promotion.show_in_story !== false,
     isActive: promotion.is_active
   };
 }
@@ -116,6 +117,7 @@ function mapEvent(event) {
     startsAt: event.starts_at ?? "",
     endsAt: event.ends_at ?? "",
     price: event.price === null ? "" : Number(event.price),
+    inStory: event.show_in_story !== false,
     isActive: event.is_active
   };
 }
@@ -329,6 +331,7 @@ export async function replaceManagedPromotions(barId, promotions) {
       weekdays: promotion.weekdays ?? [],
       dailyStart: promotion.dailyStart || "",
       dailyEnd: promotion.dailyEnd || "",
+      inStory: promotion.inStory !== false,
       isActive: promotion.isActive
     }))
   });
@@ -350,6 +353,7 @@ export async function replaceManagedEvents(barId, events) {
       startsAt: event.startsAt || "",
       endsAt: event.endsAt || "",
       price: event.price === "" ? "" : Number(event.price),
+      inStory: event.inStory !== false,
       isActive: event.isActive
     }))
   });

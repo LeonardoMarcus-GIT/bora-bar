@@ -1,0 +1,41 @@
+/* Bordas suaves nas listas que rolam para o lado (12/12/2026).
+   O data-fade é posto por src/utils/edgeFade.js: "end" no começo da lista,
+   "both" no meio, "start" no fim. O primeiro e o último item ficam inteiros
+   quando a lista está na ponta deles. */
+
+@property --fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+[data-fade] {
+  --fade-size: 36px;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent 100%);
+  transition: --fade-start 0.25s ease, --fade-end 0.25s ease;
+}
+
+[data-fade="start"],
+[data-fade="both"] { --fade-start: var(--fade-size); }
+
+[data-fade="end"],
+[data-fade="both"] { --fade-end: var(--fade-size); }
+
+/* Cartões grandes pedem um degradê mais longo; chips e abas, mais curto. */
+.nearby-track[data-fade],
+.lpb-vibes[data-fade],
+.landing-stories-row[data-fade] { --fade-size: 48px; }
+
+.business-tabs[data-fade],
+.menu-nav[data-fade] { --fade-size: 28px; }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-fade] { transition: none; }
+}

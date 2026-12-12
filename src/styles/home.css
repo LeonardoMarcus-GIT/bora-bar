@@ -106,11 +106,6 @@
   white-space: nowrap;
 }
 
-/* ---------- Filtros e climas ---------- */
-.home-page .filter-strip { margin-top: 14px; }
-.home-page .filter-chip { min-height: 38px; padding: 0 14px; border-radius: 999px; font-size: 0.84rem; gap: 6px; }
-.home-page .filter-chip svg { width: 15px; height: 15px; }
-
 /* ---------- Títulos de seção ---------- */
 .home-section-title {
   display: flex;

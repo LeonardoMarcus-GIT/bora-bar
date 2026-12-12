@@ -61,7 +61,7 @@ export default function BarCard({ bar, isFavorite, onSelect, onToggleFavorite })
         aria-label={t.openDetails(bar.name)}
       >
         <div className="bar-card-media">
-          <img className="bar-card-image" src={bar.image} alt="" loading="lazy" />
+          <img className="bar-card-image" src={bar.image} alt="" loading="lazy" data-bar-photo={bar.id} />
           {isNew && <span className="new-pill">{t.newBadge}</span>}
         </div>
         <div className="bar-card-body">

@@ -80,9 +80,7 @@
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
   backdrop-filter: blur(12px);
-  /* esmaece as pontas para indicar que dá para deslizar */
-  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 28px), transparent 100%);
-  mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 28px), transparent 100%);
+  /* pontas esmaecidas: ver edge-fade.css */
 }
 
 .menu-nav::-webkit-scrollbar {

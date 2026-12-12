@@ -541,6 +541,51 @@
   gap: 10px;
 }
 
+/* Horários diferentes por dia (12/12/2026): um bloco por horário. */
+.hours-segment { display: grid; gap: 10px; }
+.hours-segment.is-multiple {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.18);
+  animation: hours-segment-in 0.25s var(--ease-out) both;
+}
+.hours-segment-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.hours-segment-title strong { color: var(--coral); font-size: 0.8rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
+.hours-segment-title button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.hours-days button.is-taken { opacity: 0.45; text-decoration: line-through; }
+.hours-closed { color: #ffb0a3 !important; }
+.hours-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px dashed rgba(255, 113, 91, 0.5);
+  border-radius: 14px;
+  background: transparent;
+  color: var(--coral);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+}
+@keyframes hours-segment-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .hours-segment.is-multiple { animation: none; } }
+
 .claim-status-list {
   display: grid;
   gap: 9px;

@@ -115,6 +115,7 @@ create table if not exists public.promotions (
   image_url text,
   starts_at timestamptz,
   ends_at timestamptz,
+  show_in_story boolean not null default true,
   is_active boolean not null default true,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -129,6 +130,7 @@ create table if not exists public.bar_events (
   starts_at timestamptz not null,
   ends_at timestamptz,
   price numeric(10, 2) check (price is null or price >= 0),
+  show_in_story boolean not null default true,
   is_active boolean not null default true,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -194,6 +196,9 @@ alter table public.bar_events add column if not exists image_url text;
 alter table public.promotions add column if not exists weekdays smallint[];
 alter table public.promotions add column if not exists daily_start time;
 alter table public.promotions add column if not exists daily_end time;
+-- Stories (12/12/2026): o dono escolhe se a promoção/evento entra nos stories do app.
+alter table public.promotions add column if not exists show_in_story boolean not null default true;
+alter table public.bar_events add column if not exists show_in_story boolean not null default true;
 alter table public.promotions drop constraint if exists promotions_weekdays_check;
 alter table public.promotions add constraint promotions_weekdays_check
 check (weekdays is null or weekdays <@ array[0, 1, 2, 3, 4, 5, 6]::smallint[]);
@@ -819,6 +824,7 @@ begin
       weekdays,
       daily_start,
       daily_end,
+      show_in_story,
       is_active
     )
     values (
@@ -833,6 +839,7 @@ begin
         else nullif(promotion_data ->> 'dailyStart', '')::time end,
       case when promotion_weekdays is null then null
         else nullif(promotion_data ->> 'dailyEnd', '')::time end,
+      coalesce((promotion_data ->> 'inStory')::boolean, true),
       coalesce((promotion_data ->> 'isActive')::boolean, true)
     );
   end loop;
@@ -878,6 +885,7 @@ begin
       starts_at,
       ends_at,
       price,
+      show_in_story,
       is_active
     )
     values (
@@ -888,6 +896,7 @@ begin
       (event_data ->> 'startsAt')::timestamptz,
       nullif(event_data ->> 'endsAt', '')::timestamptz,
       nullif(event_data ->> 'price', '')::numeric,
+      coalesce((event_data ->> 'inStory')::boolean, true),
       coalesce((event_data ->> 'isActive')::boolean, true)
     );
   end loop;

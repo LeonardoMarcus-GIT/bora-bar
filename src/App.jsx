@@ -1,19 +1,12 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import AppHeader from "./components/AppHeader.jsx";
-import AuthPage from "./pages/AuthPage.jsx";
 import BarDetails from "./pages/BarDetails.jsx";
 import BarList from "./components/BarList.jsx";
 import BarStories from "./components/BarStories.jsx";
 import BottomNav from "./components/BottomNav.jsx";
 import InstallPrompt from "./components/InstallPrompt.jsx";
-import BusinessDashboard from "./pages/BusinessDashboard.jsx";
-import FilterBar from "./components/FilterBar.jsx";
-import ForBusinessPage from "./pages/ForBusinessPage.jsx";
-import LandingPage from "./pages/LandingPage.jsx";
 import NearbyStrip from "./components/NearbyStrip.jsx";
 import TodayStrip from "./components/TodayStrip.jsx";
-import PasswordResetPage from "./pages/PasswordResetPage.jsx";
-import ProfilePage from "./pages/ProfilePage.jsx";
 import PromotionsPage from "./pages/PromotionsPage.jsx";
 import { useAuth } from "./context/AuthContext.jsx";
 import { useGeolocation } from "./hooks/useGeolocation.js";
@@ -39,8 +32,21 @@ const BarMap = lazy(() => import("./components/BarMap.jsx"));
 const POPULAR_SEARCHES = ["Chopp", "Caipirinha", "Porção", "Pastel", "Gin", "Hambúrguer", "Feijoada", "Drinks"];
 
 // Telas pouco usadas: baixam só quando abertas (não pesam no carregamento do guia).
+// Painel do dono, login, perfil e a landing também: quem só abre o guia não baixa
+// essas telas (12/12/2026; o painel sozinho é a maior tela do app).
 const AdminPage = lazy(() => import("./pages/AdminPage.jsx"));
+const AuthPage = lazy(() => import("./pages/AuthPage.jsx"));
+const BusinessDashboard = lazy(() => import("./pages/BusinessDashboard.jsx"));
+const ForBusinessPage = lazy(() => import("./pages/ForBusinessPage.jsx"));
+const LandingPage = lazy(() => import("./pages/LandingPage.jsx"));
+const PasswordResetPage = lazy(() => import("./pages/PasswordResetPage.jsx"));
+const ProfilePage = lazy(() => import("./pages/ProfilePage.jsx"));
 const BarSignupPage = lazy(() => import("./pages/BarSignupPage.jsx"));
+
+// Enquanto uma tela baixa: fundo do app com um brilho que passa (sem texto).
+function PageLoading() {
+  return <div className="page-loading" aria-busy="true" />;
+}
 
 const FAVORITES_KEY = "bora-bar-favorites";
 const MAX_DISCOVERY_DISTANCE_KM = 20;
@@ -750,6 +756,7 @@ export default function App() {
 
   if (route.name === "landing") {
     return (
+      <Suspense fallback={<PageLoading />}>
       <LandingPage
         onExplore={goBack}
         onCreateAccount={() => {
@@ -758,12 +765,14 @@ export default function App() {
         }}
         onAuthenticated={goBack}
       />
+      </Suspense>
     );
   }
 
   if (route.name === "reset-password") {
     return (
       <>
+        <Suspense fallback={<PageLoading />}>
         <PasswordResetPage
           onBackToLogin={() => {
             window.history.replaceState({}, "", "/#login");
@@ -774,6 +783,7 @@ export default function App() {
             setRoute({ name: "profile" });
           }}
         />
+        </Suspense>
         <BottomNav
           mode="profile"
           onFavorites={showFavorites}
@@ -789,6 +799,7 @@ export default function App() {
   if (route.name === "login") {
     return (
       <>
+        <Suspense fallback={<PageLoading />}>
         <AuthPage
           onAuthenticated={handleAuthenticated}
           onBackToLanding={() => {
@@ -796,6 +807,7 @@ export default function App() {
             window.scrollTo({ top: 0, behavior: "smooth" });
           }}
         />
+        </Suspense>
         <BottomNav
           mode="profile"
           onFavorites={showFavorites}
@@ -811,6 +823,7 @@ export default function App() {
   if (route.name === "profile") {
     return (
       <>
+        <Suspense fallback={<PageLoading />}>
         <ProfilePage
           onLoginRequired={() => (window.location.hash = "login")}
           onManageBusiness={openBusiness}
@@ -819,6 +832,7 @@ export default function App() {
           onSaved={goBack}
           onSignedOut={() => (window.location.hash = "login")}
         />
+        </Suspense>
         <BottomNav
           mode="profile"
           onFavorites={showFavorites}
@@ -834,11 +848,13 @@ export default function App() {
   if (route.name === "for-business") {
     return (
       <>
+        <Suspense fallback={<PageLoading />}>
         <ForBusinessPage
           onBack={goBack}
           onGetStarted={openBusiness}
           onSignup={openBarSignup}
         />
+        </Suspense>
         <BottomNav
           mode="profile"
           onFavorites={showFavorites}
@@ -904,6 +920,7 @@ export default function App() {
   if (route.name === "business") {
     return (
       <>
+        <Suspense fallback={<PageLoading />}>
         <BusinessDashboard
           bars={bars}
           onBack={goBack}
@@ -915,6 +932,7 @@ export default function App() {
             window.location.hash = "login";
           }}
         />
+        </Suspense>
         <BottomNav
           mode="profile"
           onFavorites={showFavorites}
@@ -1019,6 +1037,8 @@ export default function App() {
           cravingItems={cravingItems}
           activeCravingId={activeCravingId}
           onToggleCraving={toggleCraving}
+          activeFilters={activeFilters}
+          onToggleFilter={toggleFilter}
           recentSearches={recentSearches}
           popularSearches={popularSearches}
           onCommitSearch={commitSearch}
@@ -1027,7 +1047,6 @@ export default function App() {
           onViewModeChange={bars.length ? setViewMode : undefined}
         />
         {showStories && <BarStories bars={visibleBars} onSelectBar={selectBar} />}
-        <FilterBar activeFilters={activeFilters} onToggleFilter={toggleFilter} />
         {activeVibe && (
           <div className="vibe-filter-bar">
             <span>

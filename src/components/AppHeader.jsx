@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { BadgePercent, ChevronRight, Clock3, List, LocateFixed, Map as MapIcon, MapPin, MapPinned, Navigation, Search, Store, TrendingUp, UtensilsCrossed } from "lucide-react";
-import CravingChips from "./CravingChips.jsx";
+import QuickFilters from "./QuickFilters.jsx";
 import logoSrc from "../assets/bora-bar-icon.png";
 import { normalizeText } from "../utils/format.js";
 import { parseSearchQuery, textMatchesQuery } from "../utils/search.js";
@@ -26,6 +26,8 @@ export default function AppHeader({
   cravingItems = [],
   activeCravingId = "",
   onToggleCraving,
+  activeFilters = [],
+  onToggleFilter,
   recentSearches = [],
   popularSearches = [],
   onCommitSearch,
@@ -77,7 +79,7 @@ export default function AppHeader({
   const shouldShowStarters =
     isSuggestionsOpen &&
     normalizedSearch.length === 0 &&
-    (recentSearches.length > 0 || popularSearches.length > 0);
+    (recentSearches.length > 0 || popularSearches.length > 0 || cravingItems.length > 0);
   const isPanelOpen = shouldShowSuggestions || shouldShowStarters;
 
   function handleSuggestionSelect(suggestion) {
@@ -90,6 +92,13 @@ export default function AppHeader({
   function handleStarterSelect(term) {
     onSearchChange(term);
     onCommitSearch?.(term);
+    setIsSuggestionsOpen(false);
+    document.activeElement?.blur?.();
+  }
+
+  // Vontade (Chopp, Petiscos...) tocada nas sugestões: liga o filtro e fecha.
+  function handleCravingSelect(cravingId) {
+    if (cravingId !== activeCravingId) onToggleCraving?.(cravingId);
     setIsSuggestionsOpen(false);
     document.activeElement?.blur?.();
   }
@@ -224,6 +233,29 @@ export default function AppHeader({
 
         {shouldShowStarters && (
           <div className="search-suggestions search-starters" id="search-suggestions">
+            {cravingItems.length > 0 && (
+              <>
+                <div className="search-starters-head">
+                  <span>{t.cravingsTitle}</span>
+                </div>
+                <div className="search-popular search-cravings">
+                  {cravingItems.map((craving) => {
+                    const Icon = craving.icon;
+                    return (
+                      <button
+                        type="button"
+                        key={`craving-${craving.id}`}
+                        onMouseDown={(event) => event.preventDefault()}
+                        onClick={() => handleCravingSelect(craving.id)}
+                      >
+                        <Icon size={14} aria-hidden="true" />
+                        {craving.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            )}
             {recentSearches.length > 0 && (
               <>
                 <div className="search-starters-head">
@@ -274,7 +306,14 @@ export default function AppHeader({
         )}
       </form>
 
-      <CravingChips items={cravingItems} activeId={activeCravingId} onToggle={onToggleCraving} />
+      <QuickFilters
+        activeFilters={activeFilters}
+        onToggleFilter={onToggleFilter}
+        cravingItems={cravingItems}
+        activeCravingId={activeCravingId}
+        onToggleCraving={onToggleCraving}
+        resultCount={resultCount}
+      />
 
       <div className="location-summary" aria-live="polite">
         <MapPin size={18} aria-hidden="true" />

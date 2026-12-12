@@ -175,6 +175,32 @@ export default function LandingPage({ onExplore, onCreateAccount, onAuthenticate
   const [isLoginOpen, setIsLoginOpen] = useState(false);
   const FloatIcons = [BadgePercent, Music, Clock3];
 
+  // Seções aparecem ao rolar (sobem de leve). Sem suporte ou com "reduzir movimento",
+  // tudo fica visível desde o início.
+  useEffect(() => {
+    const sections = document.querySelectorAll(".lpb [data-reveal]");
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (!sections.length || reduce || !("IntersectionObserver" in window)) return undefined;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.add("is-in");
+          observer.unobserve(entry.target);
+        });
+      },
+      { rootMargin: "0px 0px -12% 0px" }
+    );
+    sections.forEach((section) => {
+      // Já na tela ao abrir: aparece sem esperar.
+      if (section.getBoundingClientRect().top < window.innerHeight * 0.88) return;
+      section.classList.add("lpb-reveal");
+      observer.observe(section);
+    });
+    return () => observer.disconnect();
+  }, []);
+
   return (
     <main className="landing-page lpb">
       <nav className="lpb-nav" aria-label={t.nav.ariaLabel}>
@@ -209,7 +235,7 @@ export default function LandingPage({ onExplore, onCreateAccount, onAuthenticate
         </div>
       </section>
 
-      <section className="lpb-sec">
+      <section className="lpb-sec" data-reveal>
         <header className="lpb-head">
           <p className="lpb-eyebrow">{t.today.eyebrow}</p>
           <h2>{t.today.titulo} <em>{t.today.destaque}</em></h2>
@@ -218,7 +244,7 @@ export default function LandingPage({ onExplore, onCreateAccount, onAuthenticate
         <div className="lpb-stories"><BarStories bars={mockBars} isPreview onSelectBar={onExplore} /></div>
       </section>
 
-      <section className="lpb-sec">
+      <section className="lpb-sec" data-reveal>
         <header className="lpb-head">
           <p className="lpb-eyebrow">{t.nightTypesHeading.eyebrow}</p>
           <h2>{t.nightTypesHeading.titulo} <em>{t.nightTypesHeading.destaque}</em></h2>
@@ -234,7 +260,7 @@ export default function LandingPage({ onExplore, onCreateAccount, onAuthenticate
         </div>
       </section>
 
-      <section className="lpb-sec lpb-steps" id="como-funciona">
+      <section className="lpb-sec lpb-steps" id="como-funciona" data-reveal>
         <header className="lpb-head">
           <p className="lpb-eyebrow">{t.how.eyebrow}</p>
           <h2>{t.how.titulo} <em>{t.how.destaque}</em></h2>
@@ -252,7 +278,7 @@ export default function LandingPage({ onExplore, onCreateAccount, onAuthenticate
         })}
       </section>
 
-      <section className="lpb-sec">
+      <section className="lpb-sec" data-reveal>
         <div className="lpb-owners">
           <p className="lpb-eyebrow">{t.owners.eyebrow}</p>
           <h2>{t.owners.titulo} <em>{t.owners.destaque}</em></h2>
@@ -261,7 +287,7 @@ export default function LandingPage({ onExplore, onCreateAccount, onAuthenticate
         </div>
       </section>
 
-      <section className="landing-final-cta">
+      <section className="landing-final-cta" data-reveal>
         <div className="lpb-rings" aria-hidden="true"><i /><i /><i /></div>
         <div className="landing-final-copy">
           <p className="landing-eyebrow">{t.finalCta.eyebrow}</p>

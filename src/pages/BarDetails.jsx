@@ -7,6 +7,7 @@ import {
   Heart,
   MapPin,
   MessageCircle,
+  Music,
   Navigation,
   Phone,
   Route,
@@ -31,6 +32,7 @@ import { formatMinutesLeft, getPromotionMinutesLeft } from "../utils/promotionTi
 import { describeRecurring, getEventBadge, getPromotionBadge } from "../utils/schedule.js";
 import TimeBadge from "../components/TimeBadge.jsx";
 import { shareBar } from "../utils/share.js";
+import { buildTodayItems } from "../utils/today.js";
 
 function formatEventDate(value) {
   return new Intl.DateTimeFormat("pt-BR", {
@@ -65,6 +67,8 @@ export default function BarDetails({
   // "Acaba em 1h20" só com o bar aberto.
   const promoTimeLeft = (promotion) =>
     bar.isOpen ? formatMinutesLeft(getPromotionMinutesLeft(promotion, now)) : "";
+  // Faixa "Hoje aqui": show de hoje e promoção do dia, logo abaixo da foto.
+  const todayItems = buildTodayItems([bar], now, 3);
   const menuCategories = Object.entries(bar.menu ?? {})
     .filter(([, items]) => items.length > 0)
     .map(([category]) => category);
@@ -136,6 +140,40 @@ export default function BarDetails({
           </div>
         </div>
       </section>
+
+      {todayItems.length > 0 && (
+        <section className="details-today" aria-label={t.todayTitle}>
+          <p className="details-today-kicker">
+            <i aria-hidden="true" /> {t.todayTitle}
+          </p>
+          <ul>
+            {todayItems.map((item) => {
+              const Icon = item.kind === "show" ? Music : BadgePercent;
+              const content = (
+                <>
+                  <Icon size={18} aria-hidden="true" />
+                  <strong>{item.title}</strong>
+                  <small className={item.isUrgent ? "is-urgent" : ""}>{item.label}</small>
+                </>
+              );
+              return (
+                <li key={item.key}>
+                  {item.kind === "show" ? (
+                    <a href="#agenda" onClick={(event) => {
+                      event.preventDefault();
+                      document.getElementById("agenda")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                    }}>
+                      {content}
+                    </a>
+                  ) : (
+                    <div>{content}</div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
 
       <section className="details-quick-actions" aria-label={t.actionsAria}>
         {hasPhone ? (
@@ -331,7 +369,7 @@ export default function BarDetails({
       </section>
 
       {bar.events?.length > 0 && (
-        <section className="events-section">
+        <section className="events-section" id="agenda">
           <div className="section-heading">
             <h2>{t.eventsTitle}</h2>
             <span>{bar.events.length}</span>

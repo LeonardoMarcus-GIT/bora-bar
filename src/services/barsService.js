@@ -70,7 +70,9 @@ function mapBarFromDatabase(bar) {
       endsAt: promotion.ends_at,
       weekdays: Array.isArray(promotion.weekdays) ? promotion.weekdays : [],
       dailyStart: promotion.daily_start ?? "",
-      dailyEnd: promotion.daily_end ?? ""
+      dailyEnd: promotion.daily_end ?? "",
+      // O dono escolhe no painel se vai para os stories (sem a coluna: sim).
+      inStory: promotion.show_in_story !== false
     }))
     // As que estão rolando agora primeiro; depois a que começa antes.
     .map((promotion) => ({ promotion, timing: getPromotionTiming(promotion, now) }))
@@ -94,7 +96,8 @@ function mapBarFromDatabase(bar) {
       imageUrl: getStoryImageUrl(event.image_url),
       startsAt: event.starts_at,
       endsAt: event.ends_at,
-      price: event.price === null ? null : Number(event.price)
+      price: event.price === null ? null : Number(event.price),
+      inStory: event.show_in_story !== false
     }));
 
   // "Atualizado hoje": a mudança mais recente no perfil, cardápio, promoções ou eventos.
