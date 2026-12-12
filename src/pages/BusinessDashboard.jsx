@@ -9,6 +9,7 @@ import {
   LayoutDashboard,
   MessageCircle,
   Navigation,
+  Pencil,
   Phone,
   PhoneCall,
   Plus,
@@ -677,6 +678,27 @@ export default function BusinessDashboard({
     );
   }
 
+  // Editar pelo atalho "Promoção de hoje": texto, até que horas vale e stories.
+  // Hora de fim antes de agora = depois da meia-noite (ex.: até 02:00).
+  function editQuickPromotion(promotionId, { title, endTime, inStory }) {
+    return savePromotionList(
+      managedData.promotions.map((promotion) => {
+        if (promotion.id !== promotionId) return promotion;
+        const changed = { ...promotion, title, inStory };
+        if (!endTime) return changed;
+        if (promotion.repeats) return { ...changed, dailyEnd: endTime };
+
+        const now = new Date();
+        const [hours, minutes] = endTime.split(":").map(Number);
+        const end = new Date(now);
+        end.setHours(hours, minutes, 0, 0);
+        if (end <= now) end.setDate(end.getDate() + 1);
+        return { ...changed, endsAt: toDateTimeInput(end.toISOString()) };
+      }),
+      t.overview.promoEdited
+    );
+  }
+
   function endPromotion(promotionId) {
     return savePromotionList(
       managedData.promotions.map((promotion) =>
@@ -1056,6 +1078,7 @@ export default function BusinessDashboard({
                 metrics={metrics}
                 openStatus={openStatus}
                 onEndPromotion={endPromotion}
+                onEditPromotion={editQuickPromotion}
                 onOpenTab={(tabId) => {
                   if (tabId === "promotions" && !managedData.promotions.length) openNewPromotion();
                   else setActiveTab(tabId);
@@ -1425,6 +1448,7 @@ function BusinessOverview({
   isSaving,
   metrics,
   openStatus,
+  onEditPromotion,
   onEndPromotion,
   onOpenTab,
   onOpenQrCode,
@@ -1433,6 +1457,8 @@ function BusinessOverview({
 }) {
   const [quickTitle, setQuickTitle] = useState("");
   const [quickInStory, setQuickInStory] = useState(true);
+  // Promoção aberta para editar ali mesmo (null = nenhuma).
+  const [editing, setEditing] = useState(null);
   const checks = [
     { label: t.overview.checks.photo, done: Boolean(data.bar.image && data.bar.description) },
     { label: t.overview.checks.contact, done: Boolean(data.bar.address && data.bar.phone) },
@@ -1482,6 +1508,27 @@ function BusinessOverview({
   const weekTotal = dailyViews.reduce((sum, item) => sum + item.total, 0);
   const maxDay = Math.max(1, ...dailyViews.map((item) => item.total));
 
+  function promotionEndTime(item) {
+    return item.repeats ? item.dailyEnd || "" : (item.endsAt || "").slice(11, 16);
+  }
+
+  function startEditing(item) {
+    setEditing({
+      id: item.id,
+      title: item.title,
+      endTime: promotionEndTime(item),
+      inStory: item.inStory !== false
+    });
+  }
+
+  async function handleEditSubmit(event) {
+    event.preventDefault();
+    const title = editing.title.trim();
+    if (!title) return;
+    const saved = await onEditPromotion(editing.id, { ...editing, title });
+    if (saved) setEditing(null);
+  }
+
   async function handleQuickSubmit(event) {
     event.preventDefault();
     const title = quickTitle.trim();
@@ -1522,14 +1569,68 @@ function BusinessOverview({
         <h2><Tag size={18} aria-hidden="true" /> {t.overview.quickPromoTitle}</h2>
         {activePromotions.length ? (
           <ul className="pnl-promo-list">
-            {activePromotions.map((item) => (
-              <li key={item.id}>
-                <span>{item.title}</span>
-                <button type="button" onClick={() => onEndPromotion(item.id)} disabled={isSaving}>
-                  {t.overview.endPromo}
-                </button>
-              </li>
-            ))}
+            {activePromotions.map((item) =>
+              editing?.id === item.id ? (
+                <li className="pnl-promo-edit" key={item.id}>
+                  <form onSubmit={handleEditSubmit}>
+                    <input
+                      value={editing.title}
+                      onChange={(event) => setEditing({ ...editing, title: event.target.value })}
+                      maxLength={80}
+                      aria-label={t.overview.editPromoTitle}
+                      autoFocus
+                    />
+                    <div className="pnl-promo-edit-row">
+                      <label>
+                        <span>{t.overview.editPromoUntil}</span>
+                        <input
+                          type="time"
+                          value={editing.endTime}
+                          onChange={(event) => setEditing({ ...editing, endTime: event.target.value })}
+                        />
+                      </label>
+                      <label className="pnl-story-check">
+                        <input
+                          type="checkbox"
+                          checked={editing.inStory}
+                          onChange={(event) => setEditing({ ...editing, inStory: event.target.checked })}
+                        />
+                        <span>{t.overview.editPromoStory}</span>
+                      </label>
+                    </div>
+                    <div className="pnl-promo-edit-actions">
+                      <button type="button" onClick={() => setEditing(null)} disabled={isSaving}>
+                        {t.overview.editPromoCancel}
+                      </button>
+                      <button
+                        className="primary-action"
+                        type="submit"
+                        disabled={isSaving || !editing.title.trim()}
+                      >
+                        {isSaving ? t.overview.editPromoSaving : t.overview.editPromoSave}
+                      </button>
+                    </div>
+                  </form>
+                </li>
+              ) : (
+                <li key={item.id}>
+                  <span>
+                    {item.title}
+                    {promotionEndTime(item) && (
+                      <small>{t.overview.promoUntil(promotionEndTime(item))}</small>
+                    )}
+                  </span>
+                  <div className="pnl-promo-buttons">
+                    <button type="button" onClick={() => startEditing(item)} disabled={isSaving}>
+                      <Pencil size={14} aria-hidden="true" /> {t.overview.editPromo}
+                    </button>
+                    <button type="button" onClick={() => onEndPromotion(item.id)} disabled={isSaving}>
+                      {t.overview.endPromo}
+                    </button>
+                  </div>
+                </li>
+              )
+            )}
           </ul>
         ) : (
           <p className="pnl-muted">{t.overview.quickPromoNone}</p>
