@@ -86,7 +86,7 @@ export default function PromotionsPage({ bars, isLoading, onSelectBar }) {
                   key={`${bar.id}-${promotion.id}`}
                   onClick={() => onSelectBar(bar)}
                 >
-                  <img src={promotion.imageUrl || bar.image} alt="" loading="lazy" />
+                  <img src={promotion.imageUrl || bar.image} alt="" loading="lazy" data-bar-photo={bar.id} />
                   <span className="promo-card-body">
                     <span className="promo-kicker">
                       {[bar.name, bar.neighborhood].filter(Boolean).join(" · ")}

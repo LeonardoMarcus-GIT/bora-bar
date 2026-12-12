@@ -182,7 +182,7 @@ export default function TodayStrip({ bars, city, now, onSelectBar }) {
               onClick={(event) => handleCardClick(item, offset, event)}
               onDragStart={(event) => event.preventDefault()}
             >
-              <img src={item.image} alt="" loading={i - current <= STACK_DEPTH ? "eager" : "lazy"} draggable="false" />
+              <img src={item.image} alt="" loading={i - current <= STACK_DEPTH ? "eager" : "lazy"} draggable="false" data-bar-photo={item.bar.id} />
               <span className="today-card-text">
                 <em className={`today-card-when${item.isUrgent ? " is-urgent" : ""}`}>
                   <Icon size={12} aria-hidden="true" />

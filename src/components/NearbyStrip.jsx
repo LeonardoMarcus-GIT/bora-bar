@@ -19,7 +19,7 @@ export default function NearbyStrip({ bars, hasLocation, onSelectBar }) {
 
           return (
             <button className="nearby-card" type="button" key={bar.id} onClick={() => onSelectBar(bar)}>
-              <img src={bar.image} alt="" loading="lazy" />
+              <img src={bar.image} alt="" loading="lazy" data-bar-photo={bar.id} />
               <span className="nearby-card-text">
                 <strong>{bar.name}</strong>
                 <small>

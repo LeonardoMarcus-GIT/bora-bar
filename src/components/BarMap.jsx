@@ -119,7 +119,7 @@ export default function BarMap({ bars, userLocation, onSelectBar }) {
         {selectedBar && (
           <div className="bar-map-card">
             <button className="bar-map-card-main" type="button" onClick={() => onSelectBar(selectedBar)}>
-              <img src={selectedBar.image} alt="" />
+              <img src={selectedBar.image} alt="" data-bar-photo={selectedBar.id} />
               <span className="bar-map-card-text">
                 <StatusBadge
                   isOpen={selectedBar.isOpen}
