@@ -30,6 +30,8 @@ import { geocodeAddress } from "../services/addressService.js";
 import { fetchBarDailyViews, fetchBarMetrics } from "../services/analyticsService.js";
 import { uploadBusinessCoverImage, uploadBusinessStoryImage } from "../services/businessImageService.js";
 import { getOpenStatus } from "../utils/openingHours.js";
+import { getPromotionTiming } from "../utils/schedule.js";
+import { DateTimeFields, WeekdayScheduleFields } from "../components/ScheduleFields.jsx";
 import { VIBES } from "../utils/vibes.js";
 import { CountUp } from "../components/TextEffects.jsx";
 import * as t from "../texts/dashboard.js";
@@ -53,8 +55,6 @@ const tabs = [
   { id: "events", label: t.tabs.events, icon: CalendarDays }
 ];
 
-const EVENT_DEFAULT_HOURS = 3;
-const HOUR_MS = 3600000;
 
 function createTemporaryId() {
   return crypto.randomUUID();
@@ -80,48 +80,40 @@ function emptyMenuItem() {
   };
 }
 
-// Fim sugerido: evento dura 3 horas; promoção vale até 23h59 daquele dia.
-function getDefaultEnd(start, isEvent) {
-  if (isEvent) {
-    return new Date(start.getTime() + EVENT_DEFAULT_HOURS * HOUR_MS);
-  }
-
-  const end = new Date(start);
-  end.setHours(23, 59, 0, 0);
-  return end > start ? end : new Date(end.getTime() + 24 * HOUR_MS);
+// Próxima meia hora do celular ("2026-12-12T18:30"), para promoção de uma data e evento.
+function nextHalfHourInput() {
+  const start = new Date();
+  start.setMinutes(start.getMinutes() < 30 ? 30 : 60, 0, 0);
+  return toDateTimeInput(start.toISOString());
 }
 
-// Promoção nova já vem com a data e a hora do celular: começa agora
-// (arredondado para baixo, de 5 em 5 minutos) e vale até 23h59 de hoje.
+// Promoção nova: já vem "Toda semana", no dia de hoje, das 18h às 20h
+// (o dono só ajusta). Se trocar para "Uma data", começa na próxima meia hora.
 function emptyPromotion() {
-  const start = new Date();
-  start.setMinutes(Math.floor(start.getMinutes() / 5) * 5, 0, 0);
-  const end = getDefaultEnd(start, false);
-
   return {
     id: createTemporaryId(),
     title: "",
     description: "",
     imageUrl: "",
-    startsAt: toDateTimeInput(start.toISOString()),
-    endsAt: toDateTimeInput(end.toISOString()),
+    repeats: true,
+    weekdays: [new Date().getDay()],
+    dailyStart: "18:00",
+    dailyEnd: "20:00",
+    startsAt: nextHalfHourInput(),
+    endsAt: "",
     isActive: true
   };
 }
 
-// Evento novo já vem na próxima meia hora do celular, com 3 horas de duração.
+// Evento novo: hoje, na próxima meia hora, sem hora de fim (opcional).
 function emptyEvent() {
-  const start = new Date();
-  start.setMinutes(start.getMinutes() < 30 ? 30 : 60, 0, 0);
-  const end = getDefaultEnd(start, true);
-
   return {
     id: createTemporaryId(),
     title: "",
     description: "",
     imageUrl: "",
-    startsAt: toDateTimeInput(start.toISOString()),
-    endsAt: toDateTimeInput(end.toISOString()),
+    startsAt: nextHalfHourInput(),
+    endsAt: "",
     price: "",
     isActive: true
   };
@@ -162,44 +154,56 @@ function toIsoDate(value) {
   return value ? new Date(value).toISOString() : "";
 }
 
-// Ao mudar o início, o fim acompanha: o evento mantém a duração e a promoção
-// muda de dia mantendo o horário. Ano menor que 2000 é só o ano pela metade
-// enquanto o dono digita.
-function getStartPatch(item, startsAt, isEvent) {
-  const previous = new Date(item.startsAt);
-  const next = new Date(startsAt);
-  const end = new Date(item.endsAt);
-
-  if (!(next.getFullYear() >= 2000) || Number.isNaN(end.getTime())) {
-    return { startsAt };
-  }
-
-  let nextEnd = end;
-
-  if (previous.getFullYear() >= 2000) {
-    if (isEvent) {
-      nextEnd = new Date(end.getTime() + (next - previous));
-    } else {
-      const startOfDay = (date) => new Date(date.getFullYear(), date.getMonth(), date.getDate());
-      const dayShift = Math.round((startOfDay(next) - startOfDay(previous)) / (24 * HOUR_MS));
-      nextEnd = new Date(end);
-      nextEnd.setDate(end.getDate() + dayShift);
-    }
-  }
-
-  if (nextEnd <= next) {
-    nextEnd = getDefaultEnd(next, isEvent);
-  }
-
-  return { startsAt, endsAt: toDateTimeInput(nextEnd.toISOString()) };
-}
-
 function normalizeTimedItems(items) {
   return items.map((item) => ({
     ...item,
     startsAt: toDateTimeInput(item.startsAt),
     endsAt: toDateTimeInput(item.endsAt)
   }));
+}
+
+// Promoções do banco para o editor: "repeats" diz se é "Toda semana" ou "Uma data".
+function normalizePromotions(items) {
+  return normalizeTimedItems(items).map((item) => {
+    const repeats = (item.weekdays ?? []).length > 0;
+    return {
+      ...item,
+      repeats,
+      weekdays: item.weekdays ?? [],
+      dailyStart: item.dailyStart ?? "",
+      dailyEnd: item.dailyEnd ?? "",
+      // Uma promoção que se repete não tem data: se o dono trocar para "Uma data", começa hoje.
+      startsAt: item.startsAt || (repeats ? nextHalfHourInput() : "")
+    };
+  });
+}
+
+// Promoção do editor para o banco. "Toda semana": dias + horário, sem datas.
+// "Uma data" sem hora para terminar: vale até 23h59 daquele dia.
+function toSavedPromotion(promotion) {
+  if (promotion.repeats) {
+    return {
+      ...promotion,
+      startsAt: "",
+      endsAt: "",
+      weekdays: promotion.weekdays ?? [],
+      dailyStart: promotion.dailyStart || "",
+      dailyEnd: promotion.dailyEnd || ""
+    };
+  }
+
+  let endsAt = promotion.endsAt;
+  if (!endsAt && promotion.startsAt) {
+    endsAt = `${promotion.startsAt.slice(0, 10)}T23:59`;
+  }
+  return {
+    ...promotion,
+    weekdays: [],
+    dailyStart: "",
+    dailyEnd: "",
+    startsAt: toIsoDate(promotion.startsAt),
+    endsAt: toIsoDate(endsAt)
+  };
 }
 
 function getClaimStatusLabel(status) {
@@ -373,7 +377,7 @@ export default function BusinessDashboard({
           categories: data.categories.length
             ? data.categories
             : legacyMenuToCategories(data.bar.legacyMenu),
-          promotions: normalizeTimedItems(data.promotions),
+          promotions: normalizePromotions(data.promotions),
           events: normalizeTimedItems(data.events)
         });
       })
@@ -588,11 +592,7 @@ export default function BusinessDashboard({
     try {
       await replaceManagedPromotions(
         selectedBarId,
-        nextPromotions.map((promotion) => ({
-          ...promotion,
-          startsAt: toIsoDate(promotion.startsAt),
-          endsAt: toIsoDate(promotion.endsAt)
-        }))
+        nextPromotions.map(toSavedPromotion)
       );
       setManagedData((currentData) => ({ ...currentData, promotions: nextPromotions }));
       setToast({ text: successMessage, id: Date.now() });
@@ -618,6 +618,8 @@ export default function BusinessDashboard({
         {
           ...emptyPromotion(),
           title,
+          repeats: false,
+          weekdays: [],
           startsAt: toDateTimeInput(now.toISOString()),
           endsAt: toDateTimeInput(endOfDay.toISOString())
         }
@@ -676,13 +678,16 @@ export default function BusinessDashboard({
       }
 
       if (activeTab === "promotions") {
+        const missingDays = managedData.promotions.some(
+          (promotion) => promotion.repeats && promotion.title.trim() && !promotion.weekdays?.length
+        );
+        if (missingDays) {
+          setFeedback(t.timed.pickDaysToSave);
+          return;
+        }
         await replaceManagedPromotions(
           selectedBarId,
-          managedData.promotions.map((promotion) => ({
-            ...promotion,
-            startsAt: toIsoDate(promotion.startsAt),
-            endsAt: toIsoDate(promotion.endsAt)
-          }))
+          managedData.promotions.map(toSavedPromotion)
         );
       }
 
@@ -1370,11 +1375,10 @@ function BusinessOverview({
   ];
 
   const now = new Date();
+  // No ar agora (a que se repete conta só no dia e no horário dela).
   const activePromotions = data.promotions.filter((item) => {
     if (!item.isActive || !item.title.trim()) return false;
-    const starts = item.startsAt ? new Date(item.startsAt) : null;
-    const ends = item.endsAt ? new Date(item.endsAt) : null;
-    return (!starts || starts <= now) && (!ends || ends >= now);
+    return getPromotionTiming(item.repeats ? item : { ...item, weekdays: [] }, now).isLive;
   });
   const weekTotal = dailyViews.reduce((sum, item) => sum + item.total, 0);
   const maxDay = Math.max(1, ...dailyViews.map((item) => item.total));
@@ -1735,30 +1739,52 @@ function TimedItemsEditor({ items, kind, barId, onAdd, onFeedback, onRemove, onU
             onFeedback={onFeedback}
           />
 
-          <div className="profile-grid">
-            <label>
-              <span>{t.timed.start}</span>
-              <input
-                type="datetime-local"
-                value={item.startsAt}
-                onChange={(event) =>
-                  onUpdate(item.id, getStartPatch(item, event.target.value, isEvent))
-                }
-                required={isEvent}
-              />
-            </label>
-            <label>
-              <span>{t.timed.end}</span>
-              <input
-                type="datetime-local"
-                value={item.endsAt}
-                min={item.startsAt || undefined}
-                onChange={(event) =>
-                  onUpdate(item.id, { endsAt: event.target.value })
-                }
-              />
-            </label>
-          </div>
+          {isEvent ? (
+            <DateTimeFields
+              startsAt={item.startsAt}
+              endsAt={item.endsAt}
+              noEndLabel={t.timed.noEnd}
+              hint={t.timed.eventHint}
+              onChange={(patch) => onUpdate(item.id, patch)}
+            />
+          ) : (
+            <>
+              <div className="schedule-mode" role="group" aria-label={t.timed.repeatAria}>
+                <button
+                  type="button"
+                  className={item.repeats ? "is-selected" : ""}
+                  aria-pressed={Boolean(item.repeats)}
+                  onClick={() => onUpdate(item.id, { repeats: true })}
+                >
+                  {t.timed.repeatWeekly}
+                </button>
+                <button
+                  type="button"
+                  className={!item.repeats ? "is-selected" : ""}
+                  aria-pressed={!item.repeats}
+                  onClick={() => onUpdate(item.id, { repeats: false })}
+                >
+                  {t.timed.oneDate}
+                </button>
+              </div>
+              {item.repeats ? (
+                <WeekdayScheduleFields
+                  weekdays={item.weekdays}
+                  dailyStart={item.dailyStart}
+                  dailyEnd={item.dailyEnd}
+                  onChange={(patch) => onUpdate(item.id, patch)}
+                />
+              ) : (
+                <DateTimeFields
+                  startsAt={item.startsAt}
+                  endsAt={item.endsAt}
+                  noEndLabel={t.timed.endOfDay}
+                  hint={t.timed.oneDatePromoHint}
+                  onChange={(patch) => onUpdate(item.id, patch)}
+                />
+              )}
+            </>
+          )}
 
           {isEvent && (
             <label>

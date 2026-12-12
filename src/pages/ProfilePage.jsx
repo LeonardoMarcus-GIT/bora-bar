@@ -1,6 +1,16 @@
-import { ChevronRight, LogOut, Mail, Save, ShieldCheck, Store, UserRound } from "lucide-react";
+import {
+  ChevronRight,
+  LogOut,
+  Mail,
+  Save,
+  ShieldCheck,
+  Smartphone,
+  Store,
+  UserRound
+} from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import AddressFields from "../components/AddressFields.jsx";
+import InstallGuide from "../components/InstallGuide.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 import {
   emptyAddress,
@@ -12,6 +22,7 @@ import { signOut, updateUserMetadata } from "../services/authService.js";
 import { fetchProfile, saveProfile } from "../services/profilesService.js";
 import { checkIsAdmin, fetchPendingCount } from "../services/adminService.js";
 import { entry as adminEntry } from "../texts/admin.js";
+import { installEntry } from "../texts/install.js";
 import { profile as t } from "../texts/account.js";
 
 export default function ProfilePage({
@@ -30,6 +41,7 @@ export default function ProfilePage({
   const [feedback, setFeedback] = useState("");
   // Só o admin do Bora Bar vê o botão do painel admin (null = não é admin).
   const [adminPending, setAdminPending] = useState(null);
+  const [isInstallGuideOpen, setIsInstallGuideOpen] = useState(false);
 
   useEffect(() => {
     if (!user) return undefined;
@@ -288,11 +300,25 @@ export default function ProfilePage({
           <ChevronRight size={19} aria-hidden="true" />
         </button>
 
+        <button
+          className="business-learn-button install-entry-button"
+          type="button"
+          onClick={() => setIsInstallGuideOpen(true)}
+        >
+          <Smartphone size={20} aria-hidden="true" />
+          <span>
+            <strong>{installEntry.title}</strong>
+            <small>{installEntry.copy}</small>
+          </span>
+          <ChevronRight size={19} aria-hidden="true" />
+        </button>
+
         <button className="secondary-action" type="button" onClick={handleSignOut}>
           <LogOut size={18} aria-hidden="true" />
           {t.signOut}
         </button>
       </section>
+      {isInstallGuideOpen && <InstallGuide onClose={() => setIsInstallGuideOpen(false)} />}
     </main>
   );
 }

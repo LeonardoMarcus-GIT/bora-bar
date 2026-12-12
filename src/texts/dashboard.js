@@ -119,7 +119,34 @@ export const timed = {
   photoHint: "Aparece em tela cheia nos stories do app e sai sozinha 8 horas depois de enviada. Use uma foto em pé, do prato, do drink ou do palco.",
   choosePhoto: "Tirar ou escolher foto",
   changePhoto: "Trocar foto",
-  removePhoto: "Remover foto"
+  removePhoto: "Remover foto",
+  // Datas e horários (components/ScheduleFields.jsx).
+  repeatWeekly: "Toda semana",
+  oneDate: "Uma data",
+  repeatAria: "Quando vale a promoção",
+  whichDays: "Quais dias?",
+  whichDay: "Qual dia?",
+  otherDay: "Escolher outra data no calendário",
+  startsAt: "Começa",
+  endsAt: "Termina",
+  otherTime: (label) => `${label}: outro horário`,
+  allDay: "Dia todo",
+  untilClose: "Até fechar",
+  endOfDay: "Fim do dia",
+  noEnd: "Sem hora",
+  today: "Hoje",
+  tomorrow: "Amanhã",
+  dayNames: ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"],
+  shortDays: ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"],
+  range: (from, to) => `${from} às ${to}`,
+  fromOnly: (from) => `a partir das ${from}`,
+  previewLabel: "Vai aparecer:",
+  pickDays: "Escolha pelo menos um dia.",
+  pickDaysToSave: "Escolha os dias da semana de cada promoção que se repete.",
+  pastDate: "Essa data já passou.",
+  recurringHint: "Liga sozinha nesses dias e horários, toda semana, até você desligar.",
+  oneDatePromoHint: "Sem hora para terminar, vale até 23h59 desse dia.",
+  eventHint: "Sem hora para terminar, o evento fica no app até 4 horas depois de começar. Depois que passa, some sozinho."
 };
 
 export const save = {

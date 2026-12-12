@@ -28,6 +28,8 @@ import { barDetails as t } from "../texts/bar.js";
 import { getPhoneDigits, getRouteLinks } from "../utils/barLinks.js";
 import { getUpdatedWhen, isNewBar } from "../utils/freshness.js";
 import { formatMinutesLeft, getPromotionMinutesLeft } from "../utils/promotionTime.js";
+import { describeRecurring, getEventBadge, getPromotionBadge } from "../utils/schedule.js";
+import TimeBadge from "../components/TimeBadge.jsx";
 import { shareBar } from "../utils/share.js";
 
 function formatEventDate(value) {
@@ -219,12 +221,18 @@ export default function BarDetails({
                   <BadgePercent size={20} aria-hidden="true" />
                   <span>
                     <strong>{promotion.title}</strong>
+                    {/* Promoção que se repete: quando ela vale. */}
+                    {describeRecurring(promotion) && (
+                      <small className="promo-schedule">{describeRecurring(promotion)}</small>
+                    )}
                     {promotion.description && <small>{promotion.description}</small>}
-                    {promoTimeLeft(promotion) && (
+                    {promoTimeLeft(promotion) ? (
                       <b className="promo-countdown">
                         <Timer size={13} aria-hidden="true" />
                         {t.endsIn(promoTimeLeft(promotion))}
                       </b>
+                    ) : (
+                      <TimeBadge badge={getPromotionBadge(promotion, now)} className="promo-time-badge" />
                     )}
                   </span>
                 </div>
@@ -334,6 +342,7 @@ export default function BarDetails({
                 <CalendarDays size={22} aria-hidden="true" />
                 <div>
                   <strong>{event.title}</strong>
+                  <TimeBadge badge={getEventBadge(event, now)} />
                   <span>{formatEventDate(event.startsAt)}</span>
                   {event.description && <p>{event.description}</p>}
                   {event.price !== null && (

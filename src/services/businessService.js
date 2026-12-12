@@ -99,6 +99,10 @@ function mapPromotion(promotion) {
     imageUrl: promotion.image_url ?? "",
     startsAt: promotion.starts_at ?? "",
     endsAt: promotion.ends_at ?? "",
+    // Promoção que se repete: dias (0 = dom ... 6 = sáb) e horário "18:00".
+    weekdays: Array.isArray(promotion.weekdays) ? promotion.weekdays : [],
+    dailyStart: (promotion.daily_start ?? "").slice(0, 5),
+    dailyEnd: (promotion.daily_end ?? "").slice(0, 5),
     isActive: promotion.is_active
   };
 }
@@ -322,6 +326,9 @@ export async function replaceManagedPromotions(barId, promotions) {
       imageUrl: (promotion.imageUrl ?? "").trim(),
       startsAt: promotion.startsAt || "",
       endsAt: promotion.endsAt || "",
+      weekdays: promotion.weekdays ?? [],
+      dailyStart: promotion.dailyStart || "",
+      dailyEnd: promotion.dailyEnd || "",
       isActive: promotion.isActive
     }))
   });

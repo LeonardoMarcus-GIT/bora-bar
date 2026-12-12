@@ -1,6 +1,8 @@
 import { ArrowUpRight, BadgePercent, Music, Timer } from "lucide-react";
 import { formatMinutesLeft, getPromotionMinutesLeft } from "../utils/promotionTime.js";
 import StatusBadge from "../components/StatusBadge.jsx";
+import TimeBadge from "../components/TimeBadge.jsx";
+import { describeRecurring, getEventBadge, getEventEnd, getPromotionBadge } from "../utils/schedule.js";
 import { promotionsPage as t } from "../texts/app.js";
 
 const AGENDA_LIMIT = 30;
@@ -25,7 +27,8 @@ function buildAgenda(bars, now) {
         .filter((event) => !Number.isNaN(new Date(event.startsAt).getTime()))
         .map((event) => ({ bar, event, date: new Date(event.startsAt) }))
     )
-    .filter(({ event, date }) => new Date(event.endsAt ?? date) >= now)
+    // Sem hora de fim, o evento fica na agenda até 4 horas depois de começar.
+    .filter(({ event }) => getEventEnd(event) >= now)
     .sort((a, b) => a.date - b.date)
     .slice(0, AGENDA_LIMIT);
 }
@@ -89,11 +92,16 @@ export default function PromotionsPage({ bars, isLoading, onSelectBar }) {
                       {[bar.name, bar.neighborhood].filter(Boolean).join(" · ")}
                     </span>
                     <strong>{promotion.title}</strong>
-                    {bar.isOpen && getPromotionMinutesLeft(promotion, now) && (
+                    {describeRecurring(promotion) && (
+                      <span className="promo-schedule">{describeRecurring(promotion)}</span>
+                    )}
+                    {bar.isOpen && getPromotionMinutesLeft(promotion, now) ? (
                       <span className="promo-card-countdown">
                         <Timer size={13} aria-hidden="true" />
                         {t.endsIn(formatMinutesLeft(getPromotionMinutesLeft(promotion, now)))}
                       </span>
+                    ) : (
+                      <TimeBadge badge={getPromotionBadge(promotion, now)} />
                     )}
                     <StatusBadge
                       isOpen={bar.isOpen}
@@ -126,6 +134,7 @@ export default function PromotionsPage({ bars, isLoading, onSelectBar }) {
                       <span>
                         {bar.name} · {formatAgendaWhen(date, now)}
                       </span>
+                      <TimeBadge badge={getEventBadge(event, now)} />
                     </span>
                     <ArrowUpRight size={18} aria-hidden="true" />
                   </button>

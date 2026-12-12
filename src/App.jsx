@@ -5,6 +5,7 @@ import BarDetails from "./pages/BarDetails.jsx";
 import BarList from "./components/BarList.jsx";
 import BarStories from "./components/BarStories.jsx";
 import BottomNav from "./components/BottomNav.jsx";
+import InstallPrompt from "./components/InstallPrompt.jsx";
 import BusinessDashboard from "./pages/BusinessDashboard.jsx";
 import FilterBar from "./components/FilterBar.jsx";
 import ForBusinessPage from "./pages/ForBusinessPage.jsx";
@@ -1097,6 +1098,7 @@ export default function App() {
           </>
         )}
       </main>
+      <InstallPrompt />
       <BottomNav
         mode={
           showFavoritesOnly

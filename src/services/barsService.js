@@ -1,6 +1,7 @@
 import { mockBars } from "../data/mockBars.js";
 import { isSupabaseConfigured, supabase } from "./supabaseClient.js";
 import { latestDate } from "../utils/freshness.js";
+import { getPromotionTiming, isEventOver } from "../utils/schedule.js";
 
 const imageReplacements = {
   "https://images.unsplash.com/photo-1566737236500-c8ac43014a8e?auto=format&fit=crop&w=1200&q=80":
@@ -66,13 +67,24 @@ function mapBarFromDatabase(bar) {
       description: promotion.description ?? "",
       imageUrl: getStoryImageUrl(promotion.image_url),
       startsAt: promotion.starts_at,
-      endsAt: promotion.ends_at
-    }));
+      endsAt: promotion.ends_at,
+      weekdays: Array.isArray(promotion.weekdays) ? promotion.weekdays : [],
+      dailyStart: promotion.daily_start ?? "",
+      dailyEnd: promotion.daily_end ?? ""
+    }))
+    // As que estão rolando agora primeiro; depois a que começa antes.
+    .map((promotion) => ({ promotion, timing: getPromotionTiming(promotion, now) }))
+    .sort(
+      (a, b) =>
+        Number(b.timing.isLive) - Number(a.timing.isLive) ||
+        (a.timing.startsAt?.getTime() ?? 0) - (b.timing.startsAt?.getTime() ?? 0)
+    )
+    .map(({ promotion }) => promotion);
   const events = (bar.bar_events ?? [])
     .filter(
       (event) =>
         event.is_active &&
-        new Date(event.ends_at ?? event.starts_at) >= now
+        !isEventOver({ startsAt: event.starts_at, endsAt: event.ends_at }, now)
     )
     .sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at))
     .map((event) => ({
@@ -127,6 +139,8 @@ function mapBarFromDatabase(bar) {
 const FETCH_TIMEOUT_MS = 15000;
 
 // Bar + cardápio estruturado + promoções + eventos, numa consulta só.
+// Promoções e eventos com * para funcionar antes e depois das colunas novas
+// (weekdays, daily_start, daily_end).
 const BAR_SELECT = `
       *,
       menu_categories (
@@ -138,29 +152,8 @@ const BAR_SELECT = `
         updated_at,
         menu_items (*)
       ),
-      promotions (
-        id,
-        title,
-        description,
-        image_url,
-        starts_at,
-        ends_at,
-        is_active,
-        created_at,
-        updated_at
-      ),
-      bar_events (
-        id,
-        title,
-        description,
-        image_url,
-        starts_at,
-        ends_at,
-        price,
-        is_active,
-        created_at,
-        updated_at
-      )
+      promotions (*),
+      bar_events (*)
     `;
 
 function createTimeoutSignal(milliseconds) {
