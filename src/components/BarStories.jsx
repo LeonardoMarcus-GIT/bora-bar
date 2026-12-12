@@ -66,7 +66,7 @@ function buildStories(bars) {
       const slides = [
         ...promotions.slice(0, 2).map((promotion) => ({
           key: `${bar.id}:p:${promotion.id}`,
-          image: promotion.imageUrl || bar.image,
+          image: bar.image,
           kicker: t.promotion,
           title: promotion.title,
           line:
@@ -81,7 +81,7 @@ function buildStories(bars) {
             const when = badge ? formatBadge(badge) : formatEventWhen(event.startsAt);
             return {
               key: `${bar.id}:e:${event.id}`,
-              image: event.imageUrl || bar.image,
+              image: bar.image,
               kicker: badge || when.startsWith("Hoje") ? t.eventToday : t.event,
               title: event.title,
               line: [when, event.description].filter(Boolean).join(" · ")
