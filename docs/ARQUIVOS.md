@@ -24,7 +24,7 @@ Supabase (tabelas + RLS)
 | Arquivo | O que é |
 | --- | --- |
 | `CLAUDE.md` | Instruções para o Claude trabalhar no projeto: stack, comandos, regras, problemas conhecidos. |
-| `package.json` | Nome `bora-bar`, versão 0.1.0, módulos ES. Scripts `dev`, `build`, `preview`, `serve:dist`. Dependências: React 19, Vite 7, `@supabase/supabase-js`, `lucide-react`, `qrcode`, `leaflet` (mapa dos bares, carregado só ao abrir o mapa) (e `ogl`, hoje sem uso). |
+| `package.json` | Nome `bora-bar`, versão 0.1.0, módulos ES. Scripts `dev`, `build`, `preview`, `serve:dist`. Dependências: React 19, Vite 7, `@supabase/supabase-js`, `lucide-react`, `qrcode`, `leaflet` (mapa dos bares, carregado só ao abrir o mapa). |
 | `package-lock.json` | Versões travadas das dependências (gerado pelo npm). |
 | `index.html` | HTML base em pt-BR com `<div id="root">` e meta description. Carrega `src/main.jsx`. Não tem tags Open Graph (prévia de link). Desde 12/12/2026 liga o app instalável: `manifest.webmanifest`, `theme-color`, favicon e ícone do iPhone (`apple-touch-icon`) e as metas `apple-mobile-web-app-*`. |
 | `vite.config.js` | Config do Vite com plugin React e `base: "/"` (caminhos absolutos — necessário para a página `/r/<id>` achar os arquivos). |
@@ -145,7 +145,6 @@ Detalhes de tabelas e regras em `docs/BANCO-DE-DADOS.md`.
 | Arquivo | O que é |
 | --- | --- |
 | `src/data/mockBars.js` | 6 bares fictícios de Volta Redonda (Esquina 77, Boteco do Porto, Varanda Aurora, Marola Bar, Quintal Boa Prosa, Samba da Rua) com cardápio, promoção e horário. Usados só rodando localmente sem Supabase e como ilustração na landing. Alguns têm datas relativas a hoje (`createdAt`, `updatedAt`) e eventos de hoje, para os selos e o "Hoje em Volta Redonda" aparecerem no teste local. Telefones com DDD 11 (incorreto para a cidade). |
-| `src/data/barCoordinates.js` | Endereços e coordenadas dos mesmos 6 bares. **Não é importado por nenhum arquivo** (código morto). |
 
 ## `src/assets/`
 
@@ -153,8 +152,6 @@ Detalhes de tabelas e regras em `docs/BANCO-DE-DADOS.md`.
 | --- | --- |
 | `src/assets/bora-bar-icon.png` | Ícone da marca (pin coral com taça de martini), PNG com fundo transparente. Usado no cabeçalho do app, no login e no rodapé da landing, sem moldura. |
 | `src/assets/bora-bar-logo-full.png` | Logo completo (pin + "BORA" + "BAR"), PNG transparente. Usado na landing. Ambos foram feitos a partir da arte original do dono (fundo preto removido). |
-| `src/assets/bora-bar-bg-test.png` | Antigo fundo da landing no desktop (1,2 MB). Sem uso desde a landing nova (30/10/2026); pode ser apagado. |
-| `src/assets/bora-bar-bg-mobile.png` | Antigo fundo da landing no celular (1,4 MB). Sem uso desde a landing nova (30/10/2026); pode ser apagado. |
 
 ## `src/pages/` — telas inteiras (cada uma é uma página do app)
 
